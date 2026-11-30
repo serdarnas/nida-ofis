@@ -220,48 +220,21 @@ def sorulari_cek(ist):
 
 
 def calistir(ist, gun=14, sadece="hepsi", dizin=None, katalog=None):
-    dizin = dizin or CIKTI_DIZINI
     kaynaklar = {"siparis": ("siparisler.json", lambda: siparisleri_cek(ist, gun)),
                  "urun": ("urunler.json", lambda: urunleri_cek(ist)),
                  "soru": ("sorular.json", lambda: sorulari_cek(ist))}
-    veriler, hatalar, yazilan = {}, {}, []
-    for ad, (dosya, cek) in kaynaklar.items():
-        if sadece not in ("hepsi", ad):
-            continue
-        try:
-            veriler[ad] = cek()
-        except BaglayiciHatasi as e:  # bir kaynak düşse de diğerleri yazılsın
-            hatalar[ad] = str(e)
-            continue
-        yazilan.append(temel.yaz(dosya, veriler[ad], dizin))
-    if sadece == "hepsi":
-        kat = katalog if katalog is not None else temel.katalog_oku()
-        ozet = ozet_uret(veriler.get("siparis", []), veriler.get("urun", []), veriler.get("soru", []), kat)
-        ozet["kaynak_hatalari"] = hatalar
-        eksik = sorted(set(kaynaklar) - set(veriler))
-        if eksik:
-            ozet["not"] += f" UYARI: {', '.join(eksik)} çekilemedi; ilgili sayılar eksik/0 görünür, kaynak_hatalari'na bak."
-        yazilan.append(temel.yaz("ozet.json", ozet, dizin))
-    if hatalar and not veriler:
-        raise BaglayiciHatasi("hiçbir kaynak çekilemedi: " + "; ".join(hatalar.values()))
-    return yazilan, hatalar
+    return temel.calistir_kaynaklar(
+        kaynaklar, sadece, dizin or CIKTI_DIZINI, katalog,
+        lambda v, k: ozet_uret(v.get("siparis", []), v.get("urun", []), v.get("soru", []), k))
 
 
 def sema_goster(ist):
     """Her uçtan 1 kayıt: yalnız alan adları ve tipler. Canlı yanıt şeklini PII görmeden doğrulamak için."""
-    import json
-    sonuc = {}
-    for ad, url, sorgu in (("siparis", URL_SIPARIS, {"offset": 0, "limit": 1}),
-                           ("listeleme", URL_LISTELEME, {"offset": 0, "limit": 1}),
-                           ("soru", URL_SORU, {"offset": 0, "limit": 1, "status": "open"})):
-        try:
-            veri = ist.al(url, sorgu, ad)
-            kayit = liste_cikar(veri)
-            sonuc[ad] = {"sarmal_anahtarlar": sorted(veri) if isinstance(veri, dict) else "liste",
-                         "kayit_sayisi": len(kayit), "ilk_kayit": temel.sema_cikar(kayit[0]) if kayit else None}
-        except BaglayiciHatasi as e:
-            sonuc[ad] = {"hata": str(e)}
-    print(json.dumps(sonuc, ensure_ascii=False, indent=1))
+    temel.sema_yaz({
+        "siparis": (lambda: ist.al(URL_SIPARIS, {"offset": 0, "limit": 1}, "siparis"), liste_cikar),
+        "listeleme": (lambda: ist.al(URL_LISTELEME, {"offset": 0, "limit": 1}, "listeleme"), liste_cikar),
+        "soru": (lambda: ist.al(URL_SORU, {"offset": 0, "limit": 1, "status": "open"}, "soru"), liste_cikar),
+    })
 
 
 def main():

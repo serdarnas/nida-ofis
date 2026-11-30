@@ -167,3 +167,49 @@ def ozet_uret(siparisler, urunler, sorular, katalog, iptal_mi, iade_mi, simdi=No
         "maliyeti_bos_sku": maliyetsiz,
         "not": "Hesaplar kodla yapıldı. Maliyeti boş SKU için marj hesaplanamaz; 'Eksik veri' olarak raporla.",
     }
+
+
+def calistir_kaynaklar(kaynaklar, sadece, dizin, katalog, ozet_fn, desteklenmeyen=None):
+    """Kanal bağımsız çekim döngüsü.
+
+    kaynaklar: {ad: (dosya, cek_fonksiyonu)} sıralı. Bir kaynak BaglayiciHatasi verirse diğerleri yazılmaya devam
+    eder; hata ozet.json -> kaynak_hatalari'na girer. Hepsi düşerse hata fırlatılır.
+    desteklenmeyen: {ad: neden}: bilerek çekilmeyen kaynaklar (ozet'te "desteklenmeyen" olarak görünür).
+    ozet_fn(veriler: dict, katalog) -> ozet sözlüğü.
+    """
+    veriler, hatalar, yazilan = {}, {}, []
+    for ad, (dosya, cek) in kaynaklar.items():
+        if sadece not in ("hepsi", ad):
+            continue
+        try:
+            veriler[ad] = cek()
+        except BaglayiciHatasi as e:
+            hatalar[ad] = str(e)
+            continue
+        yazilan.append(yaz(dosya, veriler[ad], dizin))
+    if sadece == "hepsi":
+        ozet = ozet_fn(veriler, katalog if katalog is not None else katalog_oku())
+        ozet["kaynak_hatalari"] = hatalar
+        if desteklenmeyen:
+            ozet["desteklenmeyen"] = desteklenmeyen
+        eksik = sorted(set(kaynaklar) - set(veriler))
+        if eksik:
+            ozet["not"] += f" UYARI: {', '.join(eksik)} çekilemedi; ilgili sayılar eksik/0 görünür, kaynak_hatalari'na bak."
+        yazilan.append(yaz("ozet.json", ozet, dizin))
+    if hatalar and not veriler:
+        raise BaglayiciHatasi("hiçbir kaynak çekilemedi: " + "; ".join(hatalar.values()))
+    return yazilan, hatalar
+
+
+def sema_yaz(sorgular):
+    """sorgular: {ad: (cek_fonksiyonu, liste_cikar_fonksiyonu)}. Yalnız alan adları/tipler basar, değer basmaz."""
+    sonuc = {}
+    for ad, (cek, liste_cikar) in sorgular.items():
+        try:
+            veri = cek()
+            kayit = liste_cikar(veri)
+            sonuc[ad] = {"sarmal_anahtarlar": sorted(veri) if isinstance(veri, dict) else "liste",
+                         "kayit_sayisi": len(kayit), "ilk_kayit": sema_cikar(kayit[0]) if kayit else None}
+        except BaglayiciHatasi as e:
+            sonuc[ad] = {"hata": str(e)}
+    print(json.dumps(sonuc, ensure_ascii=False, indent=1))

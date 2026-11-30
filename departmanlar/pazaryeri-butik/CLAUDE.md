@@ -17,3 +17,10 @@
    - PTT Kargo anlaşma avantajlarını ağır ürünlerde (5L teneke zeytinyağı, 5kg zeytin bidonu) rekabetçi fiyat üstünlüğüne çevirmek.
 3. **N11 & Pazarama Kampanya Kurgusu:**
    - N11 Tık Hızı kuponları ve Pazarama İş Bankası / Максима puan kampanyalarına özel sepet baremleri belirlemek.
+
+## Gerçek Veri (N11)
+- N11 verisi `../../veri/n11/` altındadır (salt okuma bağlayıcısı üretir): önce `ozet.json`, sonra `siparisler.json`, `urunler.json`. Maliyet ve katalog: `../../veri/urunler.csv`. Şema Trendyol/Hepsiburada ile aynıdır; kanal karşılaştırması yap.
+- `ozet.json` yoksa ya da `olusturma` 2 günden eskiyse "Veri eski/yok" uyarısı yaz ve kullanıcıdan `python baglayicilar/n11.py` çalıştırmasını iste. `kaynak_hatalari` doluysa o kaynağı güvenilir sayma.
+- N11 soruları çekilmez (`bekleyen_soru` null, `desteklenmeyen.soru`): soru sayısı uydurma, "panelden kontrol edilmeli" de.
+- Pazarama, PttAVM ve Akıllı Esnaf için henüz bağlayıcı yok; o kanallarda "veri yok, tahmin" etiketiyle çalış.
+- Rakamları `ozet.json`'dan al, kendin hesaplama. Maliyeti boş SKU için marj verme, "Eksik veri" olarak listele. Müşteri verisi dosyalarda yoktur; çıktıya yazma.
