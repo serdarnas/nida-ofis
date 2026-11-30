@@ -1,0 +1,169 @@
+"""Pazaryeri bağlayıcılarının ortak, kanaldan bağımsız parçaları (yalnız stdlib).
+
+- HttpIstemci: yalnız GET, https + host beyaz listesi, yeniden deneme, sır sızdırmayan hata mesajı
+- yaz: atomik JSON yazımı
+- katalog_oku / ozet_uret: veri/urunler.csv ile birleşik, kodla hesaplanan özet (model hesap yapmaz)
+"""
+import csv
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import ortak  # noqa: E402  (.env'i ortam değişkenine yükler)
+
+TR = timezone(timedelta(hours=3))
+ZAMAN_ASIMI = 30
+MAKS_DENEME = 4
+DILIM_GUN = 14
+MAKS_GUN = 120
+DUSUK_STOK_ESIGI = 5
+URUNLER_CSV = os.path.join(ortak.KOK, "veri", "urunler.csv")
+
+
+class BaglayiciHatasi(Exception):
+    pass
+
+
+class HttpIstemci:
+    """Yalnız GET yapan ince HTTP istemcisi. `http_al` testlerde sahte API ile değiştirilir."""
+
+    def __init__(self, izinli_hostlar, basliklar, http_al=None, uyku=time.sleep):
+        self._izinli = set(izinli_hostlar)
+        self._basliklar = dict(basliklar)
+        self._http_al = http_al or self._gercek_http
+        self._uyku = uyku
+
+    @staticmethod
+    def _gercek_http(url, basliklar):
+        istek = urllib.request.Request(url, headers=basliklar, method="GET")
+        with urllib.request.urlopen(istek, timeout=ZAMAN_ASIMI) as yanit:
+            return yanit.status, yanit.read()
+
+    def al_url(self, taban_url, sorgu, etiket):
+        url = taban_url + ("?" + urllib.parse.urlencode(sorgu) if sorgu else "")
+        ayrik = urllib.parse.urlparse(url)
+        if ayrik.scheme != "https" or ayrik.hostname not in self._izinli:
+            raise BaglayiciHatasi("beklenmeyen host")
+        for deneme in range(1, MAKS_DENEME + 1):
+            try:
+                kod, govde = self._http_al(url, self._basliklar)
+            except urllib.error.HTTPError as e:
+                kod, govde = e.code, b""
+            except (urllib.error.URLError, TimeoutError, OSError):
+                kod, govde = 0, b""
+            if kod == 200:
+                try:
+                    return json.loads(govde.decode("utf-8"))
+                except (ValueError, UnicodeDecodeError) as e:
+                    raise BaglayiciHatasi(f"{etiket}: yanıt JSON değil") from e
+            if kod in (401, 403):
+                raise BaglayiciHatasi(f"{etiket}: kimlik reddedildi (HTTP {kod}); anahtar/secret ve API yetkisini kontrol et")
+            if kod in (0, 429, 500, 502, 503, 504) and deneme < MAKS_DENEME:
+                self._uyku(2 ** deneme)
+                continue
+            raise BaglayiciHatasi(f"{etiket} isteği başarısız (HTTP {kod or 'ağ hatası'})")
+        raise BaglayiciHatasi(f"{etiket} isteği başarısız")
+
+
+def sayi(x):
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else 0.0
+
+
+def ilk(d, *anahtarlar, varsayilan=None):
+    """Sözlükte sırayla denenen takma adlardan ilk dolu olanı döndürür (belge sürümleri arası tolerans)."""
+    if isinstance(d, dict):
+        for k in anahtarlar:
+            if d.get(k) not in (None, ""):
+                return d[k]
+    return varsayilan
+
+
+def zaman_dilimleri(gun, simdi=None, dilim_gun=DILIM_GUN, maks_gun=MAKS_GUN):
+    simdi = simdi or datetime.now(TR)
+    gun = max(1, min(int(gun), maks_gun))
+    bitis, kalan, dilimler = simdi, gun, []
+    while kalan > 0:
+        adim = min(dilim_gun, kalan)
+        baslangic = bitis - timedelta(days=adim)
+        dilimler.append((baslangic, bitis))
+        bitis, kalan = baslangic, kalan - adim
+    return dilimler
+
+
+def yaz(ad, veri, dizin):
+    os.makedirs(dizin, exist_ok=True)
+    yol = os.path.join(dizin, ad)
+    gecici = yol + ".tmp"
+    with open(gecici, "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False, indent=1)
+    os.replace(gecici, yol)
+    return yol
+
+
+def katalog_oku(yol=None):
+    yol = yol or URUNLER_CSV
+    if not os.path.isfile(yol):
+        return {}
+    with open(yol, encoding="utf-8", newline="") as f:
+        return {s["sku"]: s for s in csv.DictReader(f) if s.get("sku")}
+
+
+def sema_cikar(x, derinlik=0):
+    """Yalnız anahtar adları ve tipler (DEĞER YOK): canlı yanıt şeklini PII sızdırmadan görmek için."""
+    if isinstance(x, dict):
+        return {k: sema_cikar(v, derinlik + 1) for k, v in x.items()} if derinlik < 5 else "dict"
+    if isinstance(x, list):
+        return [sema_cikar(x[0], derinlik + 1)] if x and derinlik < 5 else ("list[]" if not x else "list")
+    return type(x).__name__
+
+
+def ozet_uret(siparisler, urunler, sorular, katalog, iptal_mi, iade_mi, simdi=None):
+    """Sade sipariş/ürün/soru listelerinden özet. Şema tüm kanallar için aynıdır."""
+    katalog = katalog or {}
+    sku_satis = defaultdict(lambda: {"urun": "", "adet": 0, "ciro": 0.0, "iptal_adet": 0, "iade_adet": 0})
+    gecerli = iptal = iade = 0
+    ciro = 0.0
+    for p in siparisler:
+        if iptal_mi(p["durum"]):
+            iptal += 1
+        elif iade_mi(p["durum"]):
+            iade += 1
+        else:
+            gecerli += 1
+            ciro += p["odenen_tutar"]
+        for s in p["satirlar"]:
+            k = sku_satis[s["sku"] or s["barkod"] or "?"]
+            k["urun"] = k["urun"] or s["urun"]
+            if iptal_mi(p["durum"]) or iptal_mi(s["durum"]):
+                k["iptal_adet"] += s["adet"]
+            elif iade_mi(p["durum"]) or iade_mi(s["durum"]):
+                k["iade_adet"] += s["adet"]
+            else:
+                k["adet"] += s["adet"]
+                k["ciro"] += s["tutar"]
+    en_cok = sorted(({"sku": k, **{**v, "ciro": round(v["ciro"], 2)}} for k, v in sku_satis.items()),
+                    key=lambda x: x["ciro"], reverse=True)[:20]
+    dusuk = [u for u in urunler if u["satista"] and not u["arsivli"] and u["stok"] <= DUSUK_STOK_ESIGI]
+    katalogsuz = [u["sku"] or u["barkod"] for u in urunler if katalog and (u["sku"] not in katalog)]
+    maliyetsiz = [k for k, v in katalog.items() if not (v.get("birim_maliyet_tl") or "").strip()]
+    return {
+        "olusturma": (simdi or datetime.now(TR)).isoformat(timespec="seconds"),
+        "siparis_paketi": len(siparisler),
+        "gecerli_paket": gecerli, "iptal_paket": iptal, "iade_paket": iade,
+        "gecerli_ciro_tl": round(ciro, 2),
+        "iptal_orani": round(iptal / len(siparisler), 4) if siparisler else None,
+        "en_cok_satanlar": en_cok,
+        "dusuk_stok": [{"sku": u["sku"], "baslik": u["baslik"], "stok": u["stok"]} for u in dusuk],
+        "onaysiz_urun": [u["sku"] or u["barkod"] for u in urunler if not u["onayli"] and not u["arsivli"]],
+        "bekleyen_soru": len(sorular),
+        "katalogda_olmayan_sku": katalogsuz[:50],
+        "maliyeti_bos_sku": maliyetsiz,
+        "not": "Hesaplar kodla yapıldı. Maliyeti boş SKU için marj hesaplanamaz; 'Eksik veri' olarak raporla.",
+    }

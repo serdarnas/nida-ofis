@@ -3,6 +3,7 @@
 
 python3 sunucu.py            # 8796, doluysa sonraki boş port
 """
+import base64
 import json
 import os
 import re
@@ -29,6 +30,9 @@ ON_YUZ = os.path.join(ortak.KOK, "on-yuz")
 IZINLI_ORIGIN = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
 IZINLI_HOST = re.compile(r"^(localhost|127\.0\.0\.1)(:\d+)?$")
 EK_HOSTLAR = {h.strip().lower() for h in (os.environ.get("OFIS_IZINLI_HOST") or "").split(",") if h.strip()}
+# Ağa açık çalışırken (OFIS_HOST=0.0.0.0) zorunlu: tüm isteklere HTTP Basic parolası (kullanıcı adı serbest).
+PAROLA = os.environ.get("OFIS_PAROLA", "").strip()
+MIN_PAROLA_UZUNLUK = 12
 MAKS_GOVDE = 16_000
 MAKS_ATAMA = 5
 CEO_ZAMAN_ASIMI = 240
@@ -53,6 +57,22 @@ class IstekHatasi(Exception):
     def __init__(self, kod, mesaj):
         super().__init__(mesaj)
         self.kod = kod
+
+
+def _loopback_mi():
+    return HOST in ("127.0.0.1", "localhost", "::1")
+
+
+def _parola_dogru_mu(yetki):
+    """`Authorization: Basic ...` başlığını sabit zamanlı karşılaştırır."""
+    if not yetki or not yetki.lower().startswith("basic "):
+        return False
+    try:
+        cozulen = base64.b64decode(yetki[6:].strip(), validate=True).decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return False
+    verilen = cozulen.split(":", 1)[1] if ":" in cozulen else ""
+    return secrets.compare_digest(verilen.encode("utf-8"), PAROLA.encode("utf-8"))
 
 
 def _host_izinli(host):
@@ -372,6 +392,16 @@ class Isleyici(SimpleHTTPRequestHandler):
         sys.stderr.write(f"{self.log_date_time_string()} {fmt % args}\n")
 
     def _guvenlik(self):
+        if PAROLA and not _parola_dogru_mu(self.headers.get("Authorization")):
+            govde = json.dumps({"hata": "kimlik doğrulama gerekli"}, ensure_ascii=False).encode("utf-8")
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="Ajan Ofisi", charset="UTF-8"')
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(govde)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(govde)
+            return False
         host = self.headers.get("Host", "")
         if not _host_izinli(host):
             self._json(403, {"hata": "host reddedildi"})
@@ -544,6 +574,11 @@ def bos_port_ile_ac():
 
 
 def main():
+    if not _loopback_mi():
+        if len(PAROLA) < MIN_PAROLA_UZUNLUK:
+            raise SystemExit(
+                f"Ağa açık çalışma ({HOST}) için OFIS_PAROLA zorunlu (en az {MIN_PAROLA_UZUNLUK} karakter). "
+                "Parolayı .env ya da Coolify ortam değişkeni olarak tanımla; aksi halde sunucu başlamaz.")
     for d in (ortak.DURUM_DIZINI, ortak.KOSU_DIZINI, ortak.CIKTI_DIZINI, ortak.HAFIZA_DIZINI, ON_YUZ):
         os.makedirs(d, exist_ok=True)
     try:

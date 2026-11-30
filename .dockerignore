@@ -8,3 +8,6 @@ durum/
 kosular/
 cikti/
 olaylar.jsonl
+veri/*/
+veri/*.local.csv
+testler/

@@ -16,3 +16,9 @@
 3. **Yorum ve Mağaza Puanı Yönetimi:**
    - Kargo hasarını önleyici paketleme uyarıları (cam şişe airbag + çift oluklu koli).
    - Fotoğraflı yorum dönüşümünü artıracak kutu içi teşekkür kartı metinleri.
+
+## Gerçek Veri (Trendyol & Hepsiburada)
+- Veri `../../veri/trendyol/` ve `../../veri/hepsiburada/` altındadır (iki kanalın `ozet.json` şeması aynıdır; karşılaştırmalı analiz yap) (salt okuma bağlayıcısı üretir): `ozet.json` (önce bunu oku), `siparisler.json`, `urunler.json`, `sorular.json`. Maliyet ve katalog: `../../veri/urunler.csv`.
+- Dosyalar yoksa ya da `ozet.json` içindeki `olusturma` tarihi 2 günden eskiyse çıktının başına "Veri eski/yok" uyarısı yaz ve genel öneriyle yetinme: kullanıcıdan ilgili bağlayıcıyı (`python baglayicilar/trendyol.py` / `hepsiburada.py`) çalıştırmasını iste. `ozet.json` içinde `kaynak_hatalari` doluysa o kaynağın sayılarını güvenilir sayma, uyarı olarak belirt.
+- Rakamları (ciro, iptal oranı, stok) `ozet.json`'dan al, kendin hesaplama ya da uydurma. `maliyeti_bos_sku` listesindeki ürünler için marj verme, "Eksik veri" olarak listele.
+- Müşteri kişisel verisi dosyalarda yoktur; çıktıya müşteri bilgisi yazma. Bekleyen sorulara cevap **taslağı** yaz, Trendyol'da yanıtlama kullanıcıdadır.

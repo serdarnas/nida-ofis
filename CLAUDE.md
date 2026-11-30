@@ -19,8 +19,14 @@
 - **`reklam-ppc` (Performans Pazarlama & PPC Uzmanı - Oda: `sosyal`):** Meta Ads (Facebook/Instagram), Trendyol/Hepsiburada/Amazon sponsorlu ürün reklamları, ROAS ve ACOS optimizasyon stratejisi.
 - **`web-seo` (Web & SEO Uzmanı - Oda: `yazi`):** `nidazeytin.com` teknik SEO denetimi, zeytinyağı ve Edremit zeytini odaklı blog/kategori içerikleri, ürün sayfası dönüşüm optimizasyonu.
 - **`iletisim-destek` (Webmail & Müşteri İlişkileri Uzmanı - Oda: `posta`):** `info@nidazeytin.com` ve `olive@nidazeytin.com` kurumsal e-posta taslakları, müşteri soruları, kargo/iade telafi mesajları (tetik kelime: `mail`).
-- **`finans-kontrol` (Finans & Hakediş Kontrolörü - Oda: `bakim`):** Pazaryeri komisyon/hakediş mutabakatı, Garanti BBVA (`TR26 0006 2000 4850 0006 2930 31`) nakit akış kontrol listeleri ve birim maliyet/kârlılık analizi.
+- **`finans-kontrol` (Finans & Hakediş Kontrolörü - Oda: `bakim`):** Pazaryeri komisyon/hakediş mutabakatı, Garanti BBVA hakediş hesabı (IBAN repoda tutulmaz) nakit akış kontrol listeleri ve birim maliyet/kârlılık analizi.
 - **`tedarik-stok` (Stok & Tedarik Zinciri Uzmanı - Oda: `arastirma`):** Edremit zeytin hasadı, soğuk sıkım dolum planlaması, cam şişe/teneke ambalaj tedariki ve 9 pazaryeri arasında stok senkronizasyonu.
+
+## Veri Kaynağı
+- **Ürün, maliyet ve stok için tek doğru kaynak `veri/urunler.csv`'dir** (alanlar: `veri/README.md`). Fiyat, marj, kampanya ve stok önerisi yazan her ajan önce bu dosyayı okur.
+- Dosyada boş olan bir alan (ör. `birim_maliyet_tl`) **tahmin edilmez**: ajan çıktısının başında "Eksik veri" listesi verir ve rakama bağlı hesabı yapmaz ya da "varsayım" etiketiyle ayrı gösterir.
+- Pazaryeri bağlayıcılarının çekimleri (Faz 1) `veri/<kanal>/` altına düşer; varsa onlar da okunur.
+- IBAN, API anahtarı, parola gibi sırlar ne çıktıya ne hafızaya yazılır.
 
 ## Sınırlar (Kesin Kurallar)
 - **Yayın, mail gönderme, fiyat değiştirme ve ödeme onayı kullanıcınındır.** Hiçbir ajan doğrudan canlı mağazada fiyat/stok ezmez, mail göndermez veya ödeme yapmaz; yalnız **uygulamaya hazır taslak, tablo ve eylem planı** üretir.

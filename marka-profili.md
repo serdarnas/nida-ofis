@@ -15,7 +15,7 @@
 - **Banka & Hakediş Hesabı:**
   - Banka: Garanti BBVA
   - Alıcı Unvan: Olive Edremit Zeytincilik San ve Tic Ltd Şti
-  - IBAN: `TR26 0006 2000 4850 0006 2930 31`
+  - IBAN: repoda tutulmaz (`.env` içinde `HAKEDIS_IBAN`; ajanlar kullanmaz, çıktıya yazmaz)
 
 ## 2. Satış Kanalları ve Pazaryeri Ekosistemi
 
@@ -32,6 +32,7 @@
 
 ### C. Global / Sınır Ötesi Pazaryerleri (Cross-Border)
 1. **Amazon Seller Central:** https://sellercentral.amazon.com/ (`info@nidazeytin.com` & `olive@nidazeytin.com`)
+   - **Amazon.com.tr (Türkiye pazarı):** Aynı Seller Central hesabında Türkiye pazaryeri olarak yönetilir (https://sellercentral.amazon.com.tr/); Türkçe listeleme, TL fiyat, FBA/FBM seçimi bu pazarın konusudur. Not: GittiGidiyor 2022'de kapandı, kanal listesinde yoktur.
 2. **Ozon Global (Rusya & BDT):** https://seller.ozon.com/tr/
 3. **Temu Türkiye & Global:** https://tr.seller.temu.com/ (`olive@nidazeytin.com`)
 

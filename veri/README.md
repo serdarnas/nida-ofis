@@ -1,0 +1,31 @@
+# veri/ — tek doğru kaynak (ürün, maliyet, stok)
+
+`urunler.csv` fiyat, marj, stok ve kampanya önerilerinin dayanağıdır. Ajanlar bu dosyayı `Read` ile okur;
+boş alanlar "bilinmiyor" sayılır ve ajan **tahmin etmek yerine eksik veriyi listeler**.
+
+## Doldurma kuralları
+- UTF-8, virgül ayracı, ondalık için nokta (`249.90`). Virgül içeren metni çift tırnağa al.
+- `sku`: benzersiz, boşluksuz, tüm kanallarda aynı iç kod.
+- `birim_maliyet_tl`: ürünün KDV hariç üretim/alış maliyeti (yağ ya da zeytin + dolum). Ambalajı ayrı yaz.
+- `ambalaj_maliyet_tl`: şişe/teneke/kavanoz + kapak + etiket + koli/airbag.
+- `desi`: kargo desisi (koli boyutlarından). `agirlik_kg`: dolu koli ağırlığı.
+- `stok_adet` ve `min_stok`: sipariş verilebilir stok ve uyarı eşiği.
+- `kdv_orani`: yüzde olarak (`1` ya da `10`). Ürüne göre muhasebeden doğrula.
+- `*_kodu` sütunları: ürünün o kanaldaki ürün/listing kodu (yoksa boş bırak).
+
+## Gizlilik
+Maliyet ve stok ticari sırdır. `urunler.csv` repoda **şablon** olarak durur; gerçek rakamlarla doldurunca
+yerelde tut ve commit etme (isteğe bağlı: `veri/urunler.csv` yerine `veri/urunler.local.csv` kullan, o ignore'da).
+Pazaryeri bağlayıcıları (Faz 1) çıktısını `veri/<kanal>/` altına yazacak; bunlar da ignore'dadır.
+
+## Pazaryeri çekimleri
+```powershell
+python baglayicilar/trendyol.py              # son 14 gün + ürünler + bekleyen sorular
+python baglayicilar/trendyol.py --gun 60     # 14 günlük dilimlerle geriye
+python baglayicilar/hepsiburada.py          # son 14 gün + listeleme + bekleyen sorular
+python baglayicilar/hepsiburada.py --sema   # canlı yanıtın yalnız ALAN ADLARI (değer yok): alan uyuşmazlığı teşhisi
+python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
+```
+Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
+Gerekli `.env` anahtarları: Trendyol için `TRENDYOL_SATICI_ID`, `TRENDYOL_API_KEY`, `TRENDYOL_API_SECRET`; Hepsiburada için `HEPSIBURADA_MERCHANT_ID` (UUID), `HEPSIBURADA_SERVIS_ANAHTARI`, `HEPSIBURADA_KULLANICI_ADI`.
+Bağlayıcı yalnız GET yapar; müşteri adı/adres/telefon dosyalara yazılmaz.
