@@ -36,6 +36,8 @@ python baglayicilar/amazon.py                # Amazon.com.tr (SP-API): önce --s
 python baglayicilar/amazon.py --sema
 python baglayicilar/ozon.py                  # Ozon Seller API (FBS): önce --sema; Ozon Global hesabı aynı API'de mi, doğrulanmadı
 python baglayicilar/ozon.py --sema
+python baglayicilar/finans.py              # hakediş raporları + banka ekstresi -> veri/finans/{hakedis,mutabakat,ozet}.json
+python baglayicilar/finans.py --sema       # yalnız sütun başlıkları ve eşleşme (değer yok)
 python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
 ```
 Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
@@ -67,3 +69,19 @@ Resmi bir API belgesi bulunamadı (yalnız gayriresmî üçüncü taraf bir PHP 
 PttAVM gibi panel raporu kullanılır: `veri/ithal/akilliesnaf/siparisler.xlsx` / `urunler.xlsx` (ya da `.csv`) ->
 `python baglayicilar/ithal.py akilliesnaf --sema` -> `python baglayicilar/ithal.py akilliesnaf`. Çıktı `veri/akilliesnaf/`.
 Sütun başlıkları tutmazsa `veri/ithal/akilliesnaf.eslesme.json` yaz (bkz. yukarısı).
+
+## Finans: hakediş raporları + banka ekstresi (`finans.py`)
+Satış bağlayıcılarından ayrı, dosya tabanlı bir mutabakat katmanıdır (ağ yok, kimlik yok):
+- Her pazaryerinin panelinden "hakediş / ödeme / cari hesap" raporunu indir -> `veri/ithal/<kanal>/hakedis.xlsx|csv`
+  (kanal: trendyol, hepsiburada, n11, pazarama, pttavm, akilliesnaf, amazon, ozon, temu). En az "net hakediş" sütunu gerekir;
+  brüt, komisyon, kargo, hizmet bedeli, işlem tarihi ve ödeme (vade) tarihi sütunları varsa kesinti analizi ve eşleştirme
+  daha iyi çalışır.
+- Bankadan hesap hareketlerini indir -> `veri/ithal/banka/ekstre.xlsx|csv` (tarih + tutar ya da alacak sütunu yeter).
+- `python baglayicilar/finans.py --sema` önce sütun eşleşmesini gösterir; tutmazsa `veri/ithal/<kanal>.eslesme.json`
+  (bölüm `"hakedis"`) ve `veri/ithal/banka.eslesme.json` (bölüm `"banka"`) ile düzelt.
+- Çıktı `veri/finans/`: `ozet.json` (ajanın ilk okuyacağı), `hakedis.json` (kanal bazlı brüt/komisyon/kargo/net, efektif
+  komisyon oranı, ödeme günü grupları, brüt-kesinti-net tutmayan satırlar), `mutabakat.json` (vadesi gelen hakedişlerin
+  bankadaki karşılığı: tutar toleransı ve gün penceresiyle birebir eşleştirme; bulunamayanlar, vadesi gelmeyenler,
+  bankada eşleşmeyen girişler).
+- Gizlilik: hesap sahibi, IBAN, hesap no sütunları okunmaz; açıklamalarda IBAN/10+ haneli sayılar `***` olur; yalnız
+  para GİRİŞLERİ saklanır. Bu bir kontrol aracıdır: ödeme ya da itiraz kararı kullanıcıdadır.
