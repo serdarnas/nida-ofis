@@ -1,0 +1,59 @@
+{
+  "_not": "Kopyala: zamanlama.example.json -> zamanlama.json (zamanlama.json .gitignore'dadır). Zamanlayıcı etkin:false iken hiçbir şey çalıştırmaz. Saatler yerel saattir (24 saat, HH:MM).",
+  "_model_notu": "model_gorevleri.etkin false iken bulgular yalnız günlük özette ve olay akışında ÖNERİ olur (0 token). true yaparsan bulgu için ilgili ajana TASLAK görevi otomatik başlar; günlük üst sınır ve aynı konuda bekleme süresi uygulanır. Yayın/fiyat/mail/ödeme yine sende.",
+  "etkin": false,
+  "kontrol_aralik_sn": 60,
+  "cekim": {
+    "saatler": [
+      "08:00",
+      "14:00",
+      "20:00"
+    ],
+    "kapali_kanallar": []
+  },
+  "sabah_ozeti": {
+    "saat": "08:30"
+  },
+  "kurallar": {
+    "iptal_orani_esik": 0.08,
+    "iptal_min_paket": 10,
+    "veri_eski_saat": 36,
+    "rapor_eski_saat": 96,
+    "dusuk_stok_ajani": "tedarik-stok"
+  },
+  "model_gorevleri": {
+    "etkin": false,
+    "gunluk_ust_sinir": 3,
+    "ayni_konu_bekleme_saat": 24
+  },
+  "takvim": [
+    {
+      "ad": "Yılbaşı hediye kutuları",
+      "tarih": "2026-12-31",
+      "hazirlik_gun": 28,
+      "ajan": "sosyal-medya",
+      "prompt": "Yılbaşı hediye kutusu kampanyası için 2 haftalık Facebook/Instagram içerik takvimi ve 3 Reels senaryosu TASLAĞI hazırla. Ürün ve stok için ../../veri/urunler.csv'yi oku; maliyeti boş ürünlerde fiyat önerme."
+    },
+    {
+      "ad": "Sevgililer Günü paketleri",
+      "tarih": "2027-02-14",
+      "hazirlik_gun": 21,
+      "ajan": "pazaryeri-tr",
+      "prompt": "Sevgililer Günü için Trendyol ve Hepsiburada'da ikili hediye paketi kurgusu ve kampanya TASLAĞI hazırla. Önce ../../veri/trendyol/ozet.json ve ../../veri/hepsiburada/ozet.json'u oku."
+    },
+    {
+      "ad": "Ramazan paketleri (başlangıç tarihini doğrula)",
+      "tarih": "2027-02-08",
+      "hazirlik_gun": 28,
+      "ajan": "pazaryeri-tr",
+      "prompt": "Ramazan paketi (zeytin + zeytinyağı) için pazaryeri kampanya ve listeleme TASLAĞI hazırla. Stok için ../../veri/urunler.csv'yi oku."
+    },
+    {
+      "ad": "Anneler Günü",
+      "tarih": "2027-05-09",
+      "hazirlik_gun": 21,
+      "ajan": "sosyal-medya",
+      "prompt": "Anneler Günü için içerik takvimi ve hediye paketi vurgulu 3 gönderi TASLAĞI hazırla."
+    }
+  ]
+}

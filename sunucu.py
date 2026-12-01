@@ -22,6 +22,7 @@ import ortak  # noqa: E402
 import kopru  # noqa: E402
 import token_sayac  # noqa: E402
 import evren_istemci  # noqa: E402
+import zamanlayici  # noqa: E402
 
 HOST = os.environ.get("OFIS_HOST", "127.0.0.1")
 ILK_PORT = int(os.environ.get("OFIS_PORT") or os.environ.get("PORT") or "8796")
@@ -463,6 +464,8 @@ class Isleyici(SimpleHTTPRequestHandler):
             return self._json(200, token_sayac.api_yaniti())
         if yol.path == "/api/hafiza":
             return self._json(200, hafiza_yaniti())
+        if yol.path == "/api/zamanlayici":
+            return self._json(200, zamanlayici.durum_yaniti())
         if yol.path == "/api/kota":
             return self._json(200, evren_istemci.kota_sorgula())
         if yol.path == "/api/terminaller":
@@ -594,6 +597,9 @@ def main():
     motor_etiket = "EVREN LLM API" if evren_istemci.aktif_mi() else "Claude CLI"
     print(f"Ajan Ofisi ({motor_etiket}): http://{HOST}:{port}   (demo: http://{HOST}:{port}/?demo=1)", flush=True)
     KOPRU.baslat()
+    if os.environ.get("OFIS_ZAMANLAYICI", "1") != "0":
+        # Ayar her turda yeniden okunur; zamanlama.json'da etkin:false ise tik yalnız saat bakar (0 model, 0 ağ).
+        zamanlayici.Zamanlayici(gorev_baslat=gorev_baslat).baslat()
     sunucu.serve_forever()
 
 

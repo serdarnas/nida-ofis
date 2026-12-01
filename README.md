@@ -164,6 +164,22 @@ toplamda en büyük sayı odur. Maliyet sekmesi yalnız `claude -p`'nin bildirdi
 | `GET /api/sayac` | bugünkü koşu sayısı, aktif ajan, koşu başına süre/usage/maliyet |
 | `GET /api/hafiza` | `hafiza/<ajan>.md` başına madde sayısı ve son 3 madde |
 
+## Otomasyon: zamanlayıcı ve kurallar (Faz 2)
+`zamanlayici.py` sunucuyla birlikte arka planda çalışır ve **varsayılan olarak kapalıdır** (`etkin: false`: hiçbir şey çalıştırmaz,
+ağ ve model çağrısı yok). Açmak için `cp zamanlama.example.json zamanlama.json`, içinde `"etkin": true` yap (sunucuyu yeniden
+başlatmak gerekmez; ayar her turda okunur).
+- **Veri çekimi** (`cekim.saatler`, varsayılan 08:00/14:00/20:00): yalnız anahtarı `.env`'de dolu API kanallarının bağlayıcıları ve
+  raporu güncellenmiş panel-raporu/finans içe aktarımları çalışır. Model çağrılmaz.
+- **Kural motoru** (kodla): stok eşiği, iptal oranı, bekleyen soru, onaysız ürün, bankada bulunamayan hakediş, brüt-kesinti-net
+  tutarsızlığı, eski veri, bağlayıcı hatası ve kampanya takvimi (`takvim`: hazırlık penceresine girince).
+- **Günlük özet** (`sabah_ozeti.saat`, varsayılan 08:30): kodla üretilir, `cikti/gunluk/<gün>.md`.
+- **Bulgular ne olur?** `model_gorevleri.etkin: false` (varsayılan): yalnız günlük özette ve olay akışında ÖNERİ (0 token). `true`:
+  ilgili ajana TASLAK görevi otomatik başlar; günlük üst sınır (`gunluk_ust_sinir`, varsayılan 3), aynı konuda bekleme
+  (`ayni_konu_bekleme_saat`, 24) uygulanır, hiç tetiklenmemiş konular öne alınır, ajan meşgulse sonraki turda denenir.
+  Ajanlar yine yalnız taslak üretir; yayın, fiyat, mail ve ödeme kullanıcıdadır.
+- Elle: `python zamanlayici.py --kuru` (mevcut veriye kuralları uygula, bulguları yaz) · `--simdi` (çekim + günlük özet, model yok) ·
+  `GET /api/zamanlayici` (durum). Tamamen kapatmak için `OFIS_ZAMANLAYICI=0`.
+
 ## Güvenlik notları
 - **Yalnız `127.0.0.1`.** `Host` ve `Origin` başlıkları yalnız localhost/127.0.0.1 kabul edilir (DNS rebinding ve
   başka sitelerden istek atılmasına karşı). Sunucuyu `0.0.0.0`'a açma, ağa yayınlama.
