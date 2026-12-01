@@ -29,6 +29,7 @@ python baglayicilar/n11.py --sema           # yalnız alan adları/tipler
 python baglayicilar/pazarama.py             # DOĞRULANMAMIŞ uçlar: önce --sema ile yanıt şeklini gör
 python baglayicilar/pazarama.py --sema
 python baglayicilar/ithal.py pttavm --sema  # PttAVM: panel raporunun (veri/ithal/pttavm/) yalnız sütun başlıkları + eşleşme
+python baglayicilar/ithal.py temu           # Temu: API yok, aynı panel raporu yolu (İngilizce başlıklar tanınır)
 python baglayicilar/ithal.py pttavm         # raporu içe aktar -> veri/pttavm/ (API yok: akilliesnaf, temu da aynı yolla)
 python baglayicilar/amazon.py                # Amazon.com.tr (SP-API): önce --sema ile yanıt şeklini doğrula
 python baglayicilar/amazon.py --sema
@@ -51,3 +52,11 @@ istek atmak yerine panel raporunu okuruz (ağ yok, kimlik yok).
 4. `python baglayicilar/ithal.py pttavm` -> `veri/pttavm/{siparisler,urunler,ozet}.json` (şema diğer kanallarla aynı).
 Müşteri sütunları (ad, adres, telefon) eşlenmediği için hiç okunmaz. Sipariş raporunda satır başına bir kalem
 olması beklenir (aynı sipariş no tek siparişte toplanır).
+
+### Temu
+Temu'nun satıcı API'si yalnız onaylı/kendi geliştirdiğin uygulama (app key, app secret, erişim belirteci, imzalı
+istekler) ile açılır; Türkiye için ağ geçidi ve imza algoritması doğrulanamadı. Bu yüzden Temu de panel raporuyla
+çalışır: Satıcı Merkezi'nden sipariş ve ürün raporunu indirip `veri/ithal/temu/siparisler.xlsx` / `urunler.xlsx` olarak
+koy, `python baglayicilar/ithal.py temu --sema` ile eşleşmeyi gör. Rapor para birimi taşımaz: ozet.json notu
+"tutarların TL olduğu doğrulanmadı" der; ajan ciroyu TL diye raporlamaz. Temu "Ödemeler" (mutabakat) dosyası ayrı bir
+dosyadır (ödeme/kesinti) ve bu içe aktarıcıda yok; hakediş kontrolü için sonraki iştir.

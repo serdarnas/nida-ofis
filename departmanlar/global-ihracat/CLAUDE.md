@@ -31,3 +31,8 @@
 - Yalnız FBS gönderileri çekilir (`desteklenmeyen.kapsam`); FBO/sınır ötesi lojistik gönderileri eksik olabilir, "Ozon verisi kısmidir" de.
 - `ozet.json` yoksa, boşsa ya da `kaynak_hatalari` doluysa güvenilir sayma; kullanıcıdan `python baglayicilar/ozon.py` çalıştırmasını iste. Bu bağlayıcı canlıda doğrulanmadı.
 - Soru verisi yok (`bekleyen_soru` null). Müşteri verisi dosyalarda yoktur.
+
+## Gerçek Veri (Temu)
+- Temu verisi `../../veri/temu/` altındadır ve **API'den değil, kullanıcının Satıcı Merkezi'nden indirdiği rapordan** gelir. `ozet.json` içindeki `dosya_tarihleri` raporun tarihidir: 3 günden eskiyse "rapor eski" uyarısı yaz ve güncel rapor iste. Rapor yoksa "veri yok, tahmin" etiketiyle çalış.
+- **Para birimi doğrulanmamıştır** (`para_birimi_dogrulanmadi: true`): ciroyu ve fiyatları TL diye raporlama, TL marjı hesaplamadan önce kullanıcıya para birimini sor.
+- Soru ve ödeme/hakediş verisi yoktur.

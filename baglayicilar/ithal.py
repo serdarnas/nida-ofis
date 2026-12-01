@@ -39,26 +39,30 @@ MAKS_DOSYA_BAYT = 50 * 1024 * 1024
 MAKS_SATIR = 200_000
 UZANTILAR = (".csv", ".xlsx")
 
-# alan -> olası sütun adları (normalize edilmiş: küçük harf, Türkçe karakter sadeleştirilmiş)
+# alan -> olası sütun adları (normalize edilmiş: küçük harf, Türkçe karakter sadeleştirilmiş).
+# Türkçe (PttAVM/Akıllı Esnaf) ve İngilizce (Temu) başlıklar birlikte; gerçek rapor başlığı tutmazsa .eslesme.json kullan.
 SIPARIS_ALANLARI = {
-    "siparis_no": ["siparis no", "siparis numarasi", "siparis kodu", "siparis id", "order number", "order id"],
-    "tarih": ["siparis tarihi", "tarih", "olusturma tarihi", "order date"],
-    "durum": ["durum", "siparis durumu", "satir durumu", "status", "order status"],
-    "sku": ["stok kodu", "satici stok kodu", "urun kodu", "sku", "merchant sku"],
-    "barkod": ["barkod", "barcode", "gtin"],
-    "urun": ["urun adi", "urun basligi", "baslik", "urun", "product name"],
-    "adet": ["adet", "miktar", "quantity", "qty"],
-    "birim_fiyat": ["birim fiyat", "birim fiyati", "satis fiyati", "urun fiyati", "fiyat", "unit price"],
-    "tutar": ["satir toplami", "toplam tutar", "toplam", "tutar", "line total", "total"],
+    "siparis_no": ["siparis no", "siparis numarasi", "siparis kodu", "siparis id", "order number", "order id",
+                   "order no", "order sn", "parent order number"],
+    "tarih": ["siparis tarihi", "tarih", "olusturma tarihi", "order date", "order time", "created time"],
+    "durum": ["durum", "siparis durumu", "satir durumu", "status", "order status", "order item status"],
+    "sku": ["stok kodu", "satici stok kodu", "urun kodu", "sku", "merchant sku", "sku contribution", "contribution sku",
+            "seller sku"],
+    "barkod": ["barkod", "barcode", "gtin", "sku id", "product id"],
+    "urun": ["urun adi", "urun basligi", "baslik", "urun", "product name", "item name", "goods name"],
+    "adet": ["adet", "miktar", "quantity", "qty", "quantity purchased"],
+    "birim_fiyat": ["birim fiyat", "birim fiyati", "satis fiyati", "urun fiyati", "fiyat", "unit price", "base price",
+                    "item price", "price"],
+    "tutar": ["satir toplami", "toplam tutar", "toplam", "tutar", "line total", "total", "item total", "total price"],
     "kargo": ["kargo firmasi", "kargo", "tasiyici", "carrier"],
     "komisyon": ["komisyon orani", "komisyon", "commission rate"],
 }
 SIPARIS_ZORUNLU = ["siparis_no", "adet"]
 URUN_ALANLARI = {
-    "sku": ["stok kodu", "satici stok kodu", "urun kodu", "sku"],
-    "barkod": ["barkod", "barcode", "gtin"],
-    "baslik": ["urun adi", "urun basligi", "baslik", "urun", "title"],
-    "stok": ["stok", "stok adedi", "stok miktari", "mevcut stok", "quantity"],
+    "sku": ["stok kodu", "satici stok kodu", "urun kodu", "sku", "seller sku", "sku contribution", "contribution sku"],
+    "barkod": ["barkod", "barcode", "gtin", "sku id", "product id"],
+    "baslik": ["urun adi", "urun basligi", "baslik", "urun", "title", "product name"],
+    "stok": ["stok", "stok adedi", "stok miktari", "mevcut stok", "quantity", "inventory", "available stock"],
     "liste_fiyati": ["liste fiyati", "piyasa fiyati", "list price"],
     "satis_fiyati": ["satis fiyati", "indirimli fiyat", "fiyat", "price", "sale price"],
     "durum": ["durum", "yayin durumu", "onay durumu", "status"],
@@ -287,9 +291,13 @@ def iade_mi(d):
     return isinstance(d, str) and any(k in normalize(d) for k in ("iade", "return", "refund"))
 
 
-def ozet_uret(siparisler, urunler, katalog=None, simdi=None):
+def ozet_uret(siparisler, urunler, katalog=None, simdi=None, kanal=None):
     o = temel.ozet_uret(siparisler, urunler, [], katalog, iptal_mi, iade_mi, simdi)
     o["bekleyen_soru"] = None
+    if kanal == "temu":  # rapor para birimi taşımaz; Temu hesapları TL dışı para birimiyle çalışabilir
+        o["not"] += (" UYARI: Temu raporunda para birimi sütunu okunmaz; tutarların TL olduğu doğrulanmadı. "
+                     "Ciroyu/fiyatı TL diye raporlama, TL marjı hesaplamadan önce kullanıcıdan para birimini sor.")
+        o["para_birimi_dogrulanmadi"] = True
     return o
 
 
@@ -300,7 +308,7 @@ def calistir(kanal, dizin=None, sadece="hepsi", katalog=None):
                  "urun": ("urunler.json", lambda: urunleri_oku(kanal))}
     yazilan, hatalar = temel.calistir_kaynaklar(
         kaynaklar, sadece, dizin or os.path.join(ortak.KOK, "veri", kanal), katalog,
-        lambda v, k: ozet_uret(v.get("siparis", []), v.get("urun", []), k),
+        lambda v, k: ozet_uret(v.get("siparis", []), v.get("urun", []), k, kanal=kanal),
         desteklenmeyen={"soru": "Panel dışa aktarımında soru-cevap yok; panelden kontrol et.",
                         "kaynak": "API değil, elle indirilen rapor: veri dosya tarihi kadar günceldir."})
     if sadece == "hepsi":  # dosya tarihlerini özete ekle (ajan tazeliği buradan anlar)

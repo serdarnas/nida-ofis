@@ -162,6 +162,33 @@ class IthalTesti(unittest.TestCase):
         with self.assertRaises(temel.BaglayiciHatasi):
             i.urunleri_oku("pttavm")
 
+
+    def test_temu_ingilizce_baslik_ve_xlsx(self):
+        os.makedirs(os.path.join(self.girdi, "temu"))
+        sip = xlsx_uret([
+            ["Order Number", "Order Time", "Order Status", "SKU Contribution", "Product Name", "Quantity",
+             "Base Price", "Recipient Name", "Ship Address", "Phone"],
+            ["PO-1", "2026-11-20", "Shipped", "NZ-YAG-EH-1L", "Olive Oil 1L", 2, 12.5, "GIZLI", "GIZLI", "GIZLI"],
+            ["PO-2", "2026-11-21", "Canceled", "NZ-ZEY-CY-1KG", "Green Olives", 1, 8, "GIZLI", "GIZLI", "GIZLI"]])
+        urn = xlsx_uret([["Seller SKU", "SKU ID", "Product Name", "Inventory", "Price"],
+                         ["NZ-YAG-EH-1L", "7001", "Olive Oil 1L", 3, 12.5]])
+        for ad, veri in (("siparisler.xlsx", sip), ("urunler.xlsx", urn)):
+            with open(os.path.join(self.girdi, "temu", ad), "wb") as f:
+                f.write(veri)
+        with tempfile.TemporaryDirectory() as cikti:
+            yazilan, hatalar = i.calistir("temu", dizin=cikti, katalog={})
+            self.assertEqual(hatalar, {})
+            with open(os.path.join(cikti, "siparisler.json"), encoding="utf-8") as f:
+                ham = f.read()
+            with open(os.path.join(cikti, "ozet.json"), encoding="utf-8") as f:
+                o = json.load(f)
+        self.assertNotIn("GIZLI", ham)
+        self.assertEqual((o["siparis_paketi"], o["gecerli_paket"], o["iptal_paket"]), (2, 1, 1))
+        self.assertEqual(o["gecerli_ciro_tl"], 25.0)
+        self.assertTrue(o["para_birimi_dogrulanmadi"])
+        self.assertIn("TL olduğu doğrulanmadı", o["not"])
+        self.assertEqual([x["sku"] for x in o["dusuk_stok"]], ["NZ-YAG-EH-1L"])
+
     def test_bilinmeyen_kanal(self):
         with self.assertRaises(temel.BaglayiciHatasi):
             i.calistir("yok")
