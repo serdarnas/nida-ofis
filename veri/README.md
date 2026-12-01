@@ -32,10 +32,12 @@ python baglayicilar/ithal.py pttavm --sema  # PttAVM: panel raporunun (veri/itha
 python baglayicilar/ithal.py pttavm         # raporu içe aktar -> veri/pttavm/ (API yok: akilliesnaf, temu da aynı yolla)
 python baglayicilar/amazon.py                # Amazon.com.tr (SP-API): önce --sema ile yanıt şeklini doğrula
 python baglayicilar/amazon.py --sema
+python baglayicilar/ozon.py                  # Ozon Seller API (FBS): önce --sema; Ozon Global hesabı aynı API'de mi, doğrulanmadı
+python baglayicilar/ozon.py --sema
 python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
 ```
 Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
-Gerekli `.env` anahtarları: Trendyol için `TRENDYOL_SATICI_ID`, `TRENDYOL_API_KEY`, `TRENDYOL_API_SECRET`; N11 için `N11_API_KEY`, `N11_API_SECRET` (panel: Hesabım > API Hesapları); Amazon için `AMAZON_SP_CLIENT_ID`, `AMAZON_SP_CLIENT_SECRET`, `AMAZON_SP_REFRESH_TOKEN`, `AMAZON_TR_SELLER_ID` (isteğe bağlı `AMAZON_SP_MARKETPLACE_ID`, varsayılan Türkiye `A33AVAJ2PDY3EV`); Pazarama için `PAZARAMA_CLIENT_ID`, `PAZARAMA_CLIENT_SECRET`; Hepsiburada için `HEPSIBURADA_MERCHANT_ID` (UUID), `HEPSIBURADA_SERVIS_ANAHTARI`, `HEPSIBURADA_KULLANICI_ADI`.
+Gerekli `.env` anahtarları: Trendyol için `TRENDYOL_SATICI_ID`, `TRENDYOL_API_KEY`, `TRENDYOL_API_SECRET`; N11 için `N11_API_KEY`, `N11_API_SECRET` (panel: Hesabım > API Hesapları); Ozon için `OZON_CLIENT_ID`, `OZON_API_KEY`; Amazon için `AMAZON_SP_CLIENT_ID`, `AMAZON_SP_CLIENT_SECRET`, `AMAZON_SP_REFRESH_TOKEN`, `AMAZON_TR_SELLER_ID` (isteğe bağlı `AMAZON_SP_MARKETPLACE_ID`, varsayılan Türkiye `A33AVAJ2PDY3EV`); Pazarama için `PAZARAMA_CLIENT_ID`, `PAZARAMA_CLIENT_SECRET`; Hepsiburada için `HEPSIBURADA_MERCHANT_ID` (UUID), `HEPSIBURADA_SERVIS_ANAHTARI`, `HEPSIBURADA_KULLANICI_ADI`.
 Bağlayıcı yalnız GET yapar; müşteri adı/adres/telefon dosyalara yazılmaz.
 
 ## API'si olmayan/doğrulanamayan kanallar: panel raporu (PttAVM, Akıllı Esnaf, Temu)

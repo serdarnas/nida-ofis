@@ -24,3 +24,10 @@
 - Notta "kalemi çekilemedi" ya da "para biriminde sipariş" uyarısı varsa SKU bazlı sayılara / ciroya güvenme, açıkça belirt.
 - İade verisi yok (`iade_paket` her zaman 0): iade oranı hakkında yorum yapma. Soru verisi yok (`bekleyen_soru` null).
 - Bu bağlayıcı yalnız Türkiye pazarını (Amazon.com.tr) kapsar. Ozon ve Temu için veri yoktur; bu kanallarda "veri yok, tahmin" etiketiyle çalış.
+
+## Gerçek Veri (Ozon)
+- Ozon verisi `../../veri/ozon/` altındadır (salt okuma bağlayıcısı üretir): önce `ozet.json`, sonra `siparisler.json`, `urunler.json`. Şema diğer kanallarla aynıdır; Amazon ile karşılaştır.
+- **Para birimi:** Ozon tutarları TL olmayabilir. `ozet.json` `para_birimleri` alanına ve notundaki uyarıya bak: TL dışıysa ciroyu/fiyatı TL olarak raporlama, TL marjı hesaplama, kur çevrimi yapılmadığını belirt.
+- Yalnız FBS gönderileri çekilir (`desteklenmeyen.kapsam`); FBO/sınır ötesi lojistik gönderileri eksik olabilir, "Ozon verisi kısmidir" de.
+- `ozet.json` yoksa, boşsa ya da `kaynak_hatalari` doluysa güvenilir sayma; kullanıcıdan `python baglayicilar/ozon.py` çalıştırmasını iste. Bu bağlayıcı canlıda doğrulanmadı.
+- Soru verisi yok (`bekleyen_soru` null). Müşteri verisi dosyalarda yoktur.
