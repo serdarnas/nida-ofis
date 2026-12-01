@@ -43,6 +43,7 @@ python baglayicilar/analiz.py --sema       # kanal başına ürün sayısı ve k
 python baglayicilar/site_xml.py            # nidazeytin.com ürün XML'i -> veri/nidazeytin/ (herkese açık, anahtar yok)
 python baglayicilar/site_xml.py --katalog  # + veri/urunler.local.csv'yi site ürünleriyle doldur/birleştir (maliyete/stoğa dokunmaz)
 python baglayicilar/merchant_feed.py        # Google Merchant Center beslemesi -> cikti/merchant/feed.xml + rapor.json (önce site_xml.py)
+python baglayicilar/site_denetim.py        # nidazeytin.com site sağlığı/teknik SEO denetimi (~100 sayfa, ~7 dk) -> veri/nidazeytin/denetim.json + cikti/site_denetim/<gün>.md
 python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
 ```
 Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
@@ -139,3 +140,13 @@ mpn, GTIN, ürün tipi, ek görseller). **Yayınlamaz ve Merchant Center hesabı
   girer. Görsel adresleri `http://` ise `https://`e çevrilir (siteden doğrulandı; kapatmak için `https_gorsel: false`).
 - Ayar: `cp veri/merchant.example.json veri/merchant.json`. `--kuru` ağ kullanmadan önbellekten üretir.
 - Merchant Center'da ayrıca hesap düzeyinde gönderim (kargo) ve vergi ayarları, işletme bilgileri ve alan doğrulaması gerekir; bu dosya onların yerine geçmez.
+
+## Site denetimi (`site_denetim.py`)
+Site haritasındaki tüm sayfaları (ürün, kategori, sayfa, blog; ~100) ve sayfalardaki iç bağlantıları (en çok 300) tarar; yalnız GET, yalnız nidazeytin.com
+https (yönlendirmeler dahil), sayfa başına 0,4 sn bekleme, hiçbir şeyi değiştirmez. Kodla denetler:
+- **Yüksek:** HTTP hatası, `noindex`, **geçersiz JSON-LD**, kullanıcı içeriğinde **enjeksiyon denemesi izleri** (yapısal veride `%25xx`, ` `, `<script`, SQL kalıpları; örnekler
+  arındırılarak raporlanır), **kırık iç bağlantılar** (hangi sayfalardan verildiğiyle).
+- **Orta:** canonical eksik/farklı, başlık/açıklama yok, **yinelenen başlık/açıklama**, H1 yok/çoklu, ürün sayfasında Product yapısal verisi yok, **sayfa fiyatı ile XML fiyatı uyuşmazlığı**.
+- **Düşük:** başlık/açıklama uzunluğu (başlık 30-65, açıklama 70-160 karakter), görselde alt metni eksik, karışık (http) içerik, ince içerik, Open Graph/lang/viewport eksikleri.
+- Zamanlayıcı kuralları: güvenlik bulgusu kullanıcıya gider (model yok); kırık bağlantı ve orta SEO sorunları `web-seo` ajanına TASLAK görev olarak önerilir. Denetim uzun sürdüğü için
+  zamanlayıcıya bağlı değildir: elle ya da haftalık çalıştır.

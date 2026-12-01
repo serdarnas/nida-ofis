@@ -108,6 +108,23 @@ class KuralTesti(unittest.TestCase):
         self.assertIn("nidazeytin 200", b[0]["ayrinti"])
         self.assertIn("Fiyatı değiştirmezsin", b[0]["prompt"])
 
+    def test_site_denetimi_bulgulari(self):
+        self.yaz("nidazeytin/denetim.json", {"bulgular": [
+            {"kod": "gecersiz_jsonld", "onem": "yuksek", "sayfa": 1, "ornekler": ["https://www.nidazeytin.com/sabun-x"]},
+            {"kod": "supheli_icerik", "onem": "yuksek", "sayfa": 1, "ornekler": ["https://www.nidazeytin.com/sabun-x"]},
+            {"kod": "kirik_baglanti", "onem": "yuksek", "sayfa": 1, "ornekler": ["https://www.nidazeytin.com/eski"]},
+            {"kod": "h1_yok", "onem": "orta", "sayfa": 36, "ornekler": []},
+            {"kod": "alt_eksik", "onem": "dusuk", "sayfa": 100, "ornekler": []}],
+            "kirik_baglantilar": [{"hedef": "https://www.nidazeytin.com/eski", "durum": 404, "kaynaklar": []}]})
+        b = {x["anahtar"].split(":")[0]: x for x in z.kurallari_degerlendir(ayar(), SIMDI, self.kok)}
+        self.assertEqual((b["site_guvenlik"]["ajan"], b["site_guvenlik"]["onem"]), (None, "yuksek"))   # güvenlik: kullanıcıya, model yok
+        self.assertEqual((b["site_kirik"]["ajan"], b["site_kirik"]["onem"]), ("web-seo", "yuksek"))
+        self.assertIn("/eski (HTTP 404)", b["site_kirik"]["ayrinti"])
+        self.assertEqual(b["site_seo"]["ajan"], "web-seo")
+        self.assertIn("h1_yok (36)", b["site_seo"]["ayrinti"])
+        self.assertNotIn("alt_eksik", b["site_seo"]["ayrinti"])                                           # düşük öncelik bulgu üretmez
+        self.assertLessEqual(len(b["site_seo"]["prompt"]), ortak.MAKS_GIRDI)
+
     def test_dosya_yok_hatasi_gurultu_uretmez(self):
         self.ozet("pttavm", kaynak_hatalari={"siparis": "dosya yok: veri/ithal/pttavm/siparisler.csv veya .xlsx"})
         self.assertEqual(z.kurallari_degerlendir(ayar(), SIMDI, self.kok), [])

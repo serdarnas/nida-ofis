@@ -218,6 +218,7 @@ ajan (`linkedin-b2b`, `iletisim-destek`) yalnız teklif mailini yazar. Teklifi g
   API: `GET /api/teklif/katalog` (maliyetsiz), `POST /api/teklif`, `GET /api/teklifler`, `GET /api/teklif/dosya?no=&tur=musteri|md|ic`.
 - Kendi sitenin ürün XML'i artık içe aktarılıyor (bkz. `veri/README.md`, `site_xml.py`): Google Shopping beslemesi için başlık, fiyat, görsel ve barkod hazır; **ürün bağlantısı (URL) XML'de yok**.
 - Google Shopping beslemesi: `python baglayicilar/merchant_feed.py` -> `cikti/merchant/feed.xml` (+ `rapor.json`); ürün URL'leri site haritasından ve sayfa JSON-LD'sinden eşlenir (bkz. `veri/README.md`). Yüklemek senin kararın.
+- Site denetimi: `python baglayicilar/site_denetim.py` (bkz. `veri/README.md`): ~100 sayfa, kırık bağlantı, yinelenen başlık/açıklama, H1, yapısal veri geçerliliği, yorumlarda enjeksiyon izleri.
 - Henüz yapılmayanlar (karar ve veri gerektirir): yeni kanallar (Çiçeksepeti vb.), e-posta pazarlaması
   (müşteri listesi/İYS izni gerekir; bu sürümde müşteri verisi toplanmaz).
 

@@ -215,6 +215,9 @@ def kurallari_degerlendir(ayar, simdi, veri_kok=None):
     analiz = _json_oku(os.path.join(veri_kok or VERI_KOK, "analiz", "ozet.json"))
     if analiz:
         bulgular.extend(_analiz_bulgulari(analiz, veri_kok))
+    denetim = _json_oku(os.path.join(veri_kok or VERI_KOK, "nidazeytin", "denetim.json"))
+    if denetim:
+        bulgular.extend(_denetim_bulgulari(denetim))
     for t in ayar.get("takvim") or []:
         try:
             gun = date.fromisoformat(t["tarih"])
@@ -228,6 +231,38 @@ def kurallari_degerlendir(ayar, simdi, veri_kok=None):
                 f"Hazırlık penceresi {hazir} gün.", ajan=t.get("ajan"), prompt=t.get("prompt"), kanal="takvim"))
     bulgular.sort(key=lambda b: (ONEM_SIRASI.get(b["onem"], 9), b["anahtar"]))
     return bulgular
+
+
+def _denetim_bulgulari(d):
+    """veri/nidazeytin/denetim.json (site_denetim.py, kodla): güvenlik/yapısal veri -> kullanıcı; kırık bağlantı ve SEO -> web-seo taslağı."""
+    out, b = [], {x["kod"]: x for x in d.get("bulgular", [])}
+    guv = [b[k] for k in ("gecersiz_jsonld", "supheli_icerik") if k in b]
+    if guv:
+        sayfalar = sorted({u for x in guv for u in x["ornekler"]})
+        out.append(_bulgu(
+            f"site_guvenlik:{_kisa_hash(sayfalar)}", "yuksek", f"Site: {len(sayfalar)} sayfada geçersiz yapısal veri / şüpheli kullanıcı içeriği",
+            _liste(sayfalar) + ". Genelde yorum yazar adındaki enjeksiyon denemesi izi: yönetim panelinden yorumu sil, platform sağlayıcısından alan temizliğini iste.",
+            kanal="site"))
+    if "kirik_baglanti" in b:
+        k = d.get("kirik_baglantilar") or []
+        satir = [f"{x['hedef'].replace('https://www.nidazeytin.com', '')} (HTTP {x['durum']})" for x in k]
+        out.append(_bulgu(
+            f"site_kirik:{_kisa_hash(sorted(x['hedef'] for x in k))}", "yuksek", f"Site: {len(k)} kırık iç bağlantı", _liste(satir),
+            ajan="web-seo", kanal="site",
+            prompt=("Site denetiminde kırık bağlantılar bulundu: " + _liste(satir) + ". ../../veri/nidazeytin/denetim.json içindeki kirik_baglantilar "
+                    "alanını oku (hangi sayfalardan verildiği var). Her biri için düzeltme TASLAĞI yaz: doğru adres, 301 yönlendirme önerisi ya da bağlantıyı "
+                    "kaldırma. Sitede değişiklik kullanıcıdadır; adres uydurma.")))
+    orta = [x for x in d.get("bulgular", []) if x["onem"] == "orta"]
+    if orta:
+        ozet = ", ".join(f"{x['kod']} ({x['sayfa']})" for x in orta)
+        out.append(_bulgu(
+            f"site_seo:{_kisa_hash(sorted((x['kod'], x['sayfa']) for x in orta))}", "orta", f"Site SEO: {len(orta)} türde orta öncelikli sorun", ozet,
+            ajan="web-seo", kanal="site",
+            prompt=("nidazeytin.com teknik SEO denetimi sonuçları (kodla üretildi): " + ozet + ". ../../veri/nidazeytin/denetim.json ve "
+                    "../../cikti/site_denetim/ altındaki son raporu oku. Öncelik: yinelenen başlık/açıklama (ürün varyant sayfalarını ayırt eden başlık ve "
+                    "açıklama TASLAKLARI), kategori/sayfalarda H1 eksikliği, çoklu H1. Başlıkları rehberdeki formülle yaz; sitede değişiklik kullanıcıdadır; "
+                    "rakamları rapordan al, uydurma.")))
+    return out
 
 
 def _analiz_bulgulari(analiz, veri_kok):
@@ -280,7 +315,7 @@ def _analiz_bulgulari(analiz, veri_kok):
             prompt=(f"Şu ürünler diğer kanallarda satışta ama {kanal} kanalında yok: {_liste(skular)}. "
                     "../../veri/urunler.csv'den ürün bilgilerini oku ve kanal için LİSTELEME TASLAĞI (başlık, açıklama, "
                     "öznitelikler) hazırla. Maliyeti boş ürünlerde fiyat önerme; yayın kullanıcıdadır.")))
-    fark = analiz.get("fiyat_farki_buyuk") or []
+    fark = analiz.get("fiyat_farki_buyuk") or []  # noqa: E501
     if fark:
         satirlar = [f"{x['sku']}: " + ", ".join(f"{k} {v:g}" for k, v in x["fiyatlar"].items()) for x in fark]
         out.append(_bulgu(

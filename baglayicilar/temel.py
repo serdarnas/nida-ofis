@@ -5,6 +5,7 @@
 - katalog_oku / ozet_uret: veri/urunler.csv ile birleşik, kodla hesaplanan özet (model hesap yapmaz)
 """
 import csv
+import http.client
 import json
 import os
 import sys
@@ -32,6 +33,19 @@ class BaglayiciHatasi(Exception):
     pass
 
 
+class _SinirliYonlendirme(urllib.request.HTTPRedirectHandler):
+    """Yönlendirmeler yalnız https ve izinli hostlara gidebilir (açık yönlendirme/SSRF'e karşı)."""
+
+    def __init__(self, izinli):
+        self._izinli = set(izinli)
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        p = urllib.parse.urlparse(newurl)
+        if p.scheme != "https" or p.hostname not in self._izinli:
+            raise urllib.error.HTTPError(newurl, code, "yönlendirme izinli değil", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class HttpIstemci:
     """Yalnız GET yapan ince HTTP istemcisi. `http_al` testlerde sahte API ile değiştirilir."""
 
@@ -44,11 +58,11 @@ class HttpIstemci:
         self._http_al = http_al or self._gercek_http
         self._uyku = uyku
 
-    @staticmethod
-    def _gercek_http(url, basliklar, govde=None):
+    def _gercek_http(self, url, basliklar, govde=None):
         istek = urllib.request.Request(url, headers=basliklar, data=govde,
                                        method="GET" if govde is None else "POST")
-        with urllib.request.urlopen(istek, timeout=ZAMAN_ASIMI) as yanit:
+        acici = urllib.request.build_opener(_SinirliYonlendirme(self._izinli))
+        with acici.open(istek, timeout=ZAMAN_ASIMI) as yanit:
             veri = yanit.read(MAKS_YANIT_BAYT + 1)
             if len(veri) > MAKS_YANIT_BAYT:
                 raise BaglayiciHatasi("yanıt çok büyük")
@@ -63,11 +77,37 @@ class HttpIstemci:
 
     def al_ham(self, taban_url, sorgu, etiket):
         """GET; JSON çözmeden ham baytlar (XML vb.). Aynı https/host beyaz listesi ve yeniden deneme."""
-        url = taban_url + ("?" + urllib.parse.urlencode(sorgu) if sorgu else "")
+        url = url_kodla(taban_url + ("?" + urllib.parse.urlencode(sorgu) if sorgu else ""))
         ayrik = urllib.parse.urlparse(url)
         if ayrik.scheme != "https" or ayrik.hostname not in self._izinli:
             raise BaglayiciHatasi("beklenmeyen host")
         return self._istek(url, etiket, self._basliklar, None, ham=True)
+
+    def durum_al(self, url, etiket="sayfa"):
+        """GET: (HTTP kodu, bayt). 404/403 gibi kodlar HATA SAYILMAZ (denetim için); ağ hatası/5xx/429 yeniden denenir, sonunda kod 0 döner."""
+        url = url_kodla(url)
+        ayrik = urllib.parse.urlparse(url)
+        if ayrik.scheme != "https" or ayrik.hostname not in self._izinli:
+            raise BaglayiciHatasi("beklenmeyen host")
+        kod, veri = 0, b""
+        for deneme in range(1, MAKS_DENEME + 1):
+            try:
+                kod, veri = self._http_al(url, self._basliklar)
+            except urllib.error.HTTPError as e:
+                kod = e.code
+                try:
+                    veri = e.read(MAKS_YANIT_BAYT) if hasattr(e, "read") else b""
+                except Exception:
+                    veri = b""
+            except UnicodeError:                       # kodlanamayan adres: yeniden denemenin anlamı yok
+                return 0, b""
+            except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
+                kod, veri = 0, b""
+            if kod in (0, 429, 500, 502, 503, 504) and deneme < MAKS_DENEME:
+                self._uyku(2 ** deneme)
+                continue
+            return kod, veri
+        return kod, veri
 
     def post_url(self, url, govde, icerik_tipi, etiket, basliklar=None):
         """Yalnız `izinli_post` listesindeki (host, yol) uçlarına POST. `govde` bytes."""
@@ -86,7 +126,7 @@ class HttpIstemci:
                     kod, yanit = self._http_al(url, basliklar, govde)
             except urllib.error.HTTPError as e:
                 kod, yanit = e.code, b""
-            except (urllib.error.URLError, TimeoutError, OSError):
+            except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
                 kod, yanit = 0, b""
             if kod == 200 and ham:
                 return yanit
@@ -102,6 +142,14 @@ class HttpIstemci:
                 continue
             raise BaglayiciHatasi(f"{etiket} isteği başarısız (HTTP {kod or 'ağ hatası'})")
         raise BaglayiciHatasi(f"{etiket} isteği başarısız")
+
+
+def url_kodla(url):
+    """ASCII dışı karakterli adresleri (ör. Türkçe harfli blog yolları) yüzde-kodlar; mevcut %XX dizilerine dokunmaz."""
+    p = urllib.parse.urlsplit(url)
+    yol = urllib.parse.quote(p.path, safe="/%:@!$&'()*+,;=-._~")
+    sorgu = urllib.parse.quote(p.query, safe="=&%:@!$'()*+,;/?-._~")
+    return urllib.parse.urlunsplit((p.scheme, p.netloc, yol, sorgu, ""))
 
 
 def sayi(x):
