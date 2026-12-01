@@ -1,0 +1,16 @@
+{
+  "_not": "Kopyala: veri/merchant.example.json -> veri/merchant.json (git'e girmez). Tüm alanlar isteğe bağlı. Hiçbir değer tahmin edilmez: google_product_category yalnız burada verirsen yazılır.",
+  "haric_sku": [],
+  "_haric_ornegi": [
+    "Kiralikzeytinagaci"
+  ],
+  "marka": null,
+  "kategori_esleme": {},
+  "_kategori_esleme_ornegi": {
+    "ZEYTİN": "<Google ürün kategorisi: Merchant Center'ın güncel sınıflandırmasından kodu ya da tam yolu kopyala>"
+  },
+  "yalniz_stokta": false,
+  "https_gorsel": true,
+  "para": "TRY",
+  "kondisyon": "new"
+}

@@ -42,6 +42,7 @@ python baglayicilar/analiz.py              # marj + stok senkronu + listeleme/ka
 python baglayicilar/analiz.py --sema       # kanal başına ürün sayısı ve katalog eşleşmesi (değer yok)
 python baglayicilar/site_xml.py            # nidazeytin.com ürün XML'i -> veri/nidazeytin/ (herkese açık, anahtar yok)
 python baglayicilar/site_xml.py --katalog  # + veri/urunler.local.csv'yi site ürünleriyle doldur/birleştir (maliyete/stoğa dokunmaz)
+python baglayicilar/merchant_feed.py        # Google Merchant Center beslemesi -> cikti/merchant/feed.xml + rapor.json (önce site_xml.py)
 python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
 ```
 Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
@@ -123,3 +124,18 @@ stok, KDV, desi, açıklama, görseller, varyantlar. **Sipariş ve ürün bağla
 - Zamanlayıcı açıksa site XML'i her çekimde yenilenir (kapatmak için `cekim.kapali_kanallar: ["nidazeytin"]`).
 - Site için `veri/analiz.json` içinde `komisyon_orani.nidazeytin` = ödeme altyapısı komisyonu (yüzde) ve kargo tarifesi gerekir; yoksa site
   marjı hesaplanmaz ("eksik veri"). `fiyat_fark_esigi` (varsayılan %15): kanallar arası fiyat farkı bunu aşarsa `fiyat_karsilastirma.json`'a düşer.
+
+## Google Shopping / Merchant Center beslemesi (`merchant_feed.py`)
+Sitenin XML'inden (`site_xml.py`) **besleme dosyası** üretir (RSS 2.0 + `g:` alanları: id, başlık, açıklama, link, görsel, fiyat/indirim, stok durumu, marka,
+mpn, GTIN, ürün tipi, ek görseller). **Yayınlamaz ve Merchant Center hesabına bağlanmaz:** `cikti/merchant/feed.xml` dosyasını sen yüklersin
+(Merchant Center > Ürünler > Beslemeler > dosya yükle) ya da kendi sunucunda barındırıp zamanlı getirme tanımlarsın.
+- **Ürün bağlantısı (URL):** XML'de yok. Site haritasındaki (`sitemap.xml` → `urunler*.xml`) ürün sayfaları gezilir (sayfa başına 0,4 sn, çalıştırma başına
+  en çok 200) ve her sayfanın JSON-LD `Product` bloğundaki `sku` ile XML `Kod`u eşlenir (`veri/nidazeytin/urun_url.json` önbelleği: sonraki
+  çalıştırmada yalnız yeni/değişen sayfa çekilir). Sayfanın JSON-LD fiyat/stok bilgisi XML ile çapraz kontrol edilir: fiyat uyuşmazlığı Merchant Center'ın
+  başlıca ret nedenidir; rapor `uyarilar`da listeler.
+- **Beslemeye girmeyenler** (neden `rapor.json` → `haric`): URL'si bulunamayan, görselsiz, fiyatsız, arşivli (`Durum != 1`) ürünler ve `veri/merchant.json` →
+  `haric_sku`. **Tahmin yok:** GTIN yalnız geçerli sağlama haneli barkodlarla yazılır (yoksa `mpn` + marka); `google_product_category` yalnız
+  `kategori_esleme` ile sen verirsen yazılır. Stok 0 ya da sayfa "OutOfStock" ise `out_of_stock`. Varyantlı ürün (varyant başına URL yok) üst ürün olarak
+  girer. Görsel adresleri `http://` ise `https://`e çevrilir (siteden doğrulandı; kapatmak için `https_gorsel: false`).
+- Ayar: `cp veri/merchant.example.json veri/merchant.json`. `--kuru` ağ kullanmadan önbellekten üretir.
+- Merchant Center'da ayrıca hesap düzeyinde gönderim (kargo) ve vergi ayarları, işletme bilgileri ve alan doğrulaması gerekir; bu dosya onların yerine geçmez.

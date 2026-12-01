@@ -49,8 +49,8 @@ def xml_adresi():
     return url
 
 
-def xml_coz(ham):
-    """Güvenli XML çözümü: DOCTYPE/ENTITY bildirimi olan yanıt reddedilir."""
+def xml_coz(ham, kok_etiket="Urunler"):
+    """Güvenli XML çözümü: DOCTYPE/ENTITY bildirimi olan yanıt reddedilir. kok_etiket: ad alanı hariç beklenen kök (None: denetleme)."""
     bas = ham[:4096].lower()
     if b"<!doctype" in bas or b"<!entity" in ham.lower():
         raise BaglayiciHatasi("XML'de DOCTYPE/ENTITY bildirimi var: güvenlik nedeniyle reddedildi")
@@ -58,8 +58,8 @@ def xml_coz(ham):
         kok = ET.fromstring(ham)
     except ET.ParseError as e:
         raise BaglayiciHatasi(f"XML çözülemedi: {e}") from e
-    if kok.tag != "Urunler":
-        raise BaglayiciHatasi(f"beklenmeyen kök etiket: {kok.tag!r} (Urunler bekleniyordu)")
+    if kok_etiket and kok.tag.rsplit("}", 1)[-1] != kok_etiket:
+        raise BaglayiciHatasi(f"beklenmeyen kök etiket: {kok.tag!r} ({kok_etiket} bekleniyordu)")
     return kok
 
 
@@ -98,7 +98,8 @@ def urun_sade(u):
         "stok": stok, "kdv_orani": _sayi(_t(u, "Kdv")), "desi": _sayi(_t(u, "Desi")),
         "onayli": True, "satista": durum == "1", "arsivli": durum != "1", "durum": durum or None,   # stok 0 ama listeli: satışta sayılır (stok bulgusu çıkar)
         "gorsel_sayisi": len(gorseller), "gorsel": gorseller[0] if gorseller else None, "gorseller": gorseller,
-        "aciklama_uzunluk": len(re.sub(r"\s+", " ", aciklama).strip()), "varyantlar": varyantlar,
+        "aciklama_uzunluk": len(re.sub(r"\s+", " ", aciklama).strip()), "aciklama_metni": re.sub(r"\s+", " ", aciklama).strip()[:5000],
+        "varyantlar": varyantlar,
     }
 
 

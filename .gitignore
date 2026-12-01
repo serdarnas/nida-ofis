@@ -18,6 +18,7 @@ port
 veri/*.local.csv
 veri/analiz.json
 veri/teklif.json
+veri/merchant.json
 veri/*/
 
 # sırlar
