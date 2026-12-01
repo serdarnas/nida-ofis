@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Durum Paneli · Ajan Ofisi</title>
+<style>
+  :root { --yesil:#4a5d23; --yesil-a:#eef2e4; --gri:#5b5f55; --cizgi:#d9dccf; --zemin:#f7f7f2; --kirmizi:#a33a2b; --turuncu:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:#23261f; background:var(--zemin); }
+  header { background:var(--yesil); color:#fff; padding:14px 20px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:19px; flex:1; }
+  header a, header button { color:#fff; background:transparent; border:1px solid rgba(255,255,255,.55); border-radius:6px; padding:6px 12px; font:inherit; text-decoration:none; cursor:pointer; }
+  main { max-width:1100px; margin:0 auto; padding:18px 16px 60px; display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(480px,1fr)); }
+  @media (max-width:560px) { main { grid-template-columns:1fr; } }
+  section { background:#fff; border:1px solid var(--cizgi); border-radius:10px; padding:14px 16px; }
+  section.genis { grid-column:1/-1; }
+  h2 { margin:0 0 8px; font-size:16px; } .sol { color:var(--gri); font-size:13px; }
+  .cubuk { height:10px; background:#e8eadf; border-radius:6px; overflow:hidden; margin:6px 0 10px; } .cubuk > i { display:block; height:100%; background:var(--yesil); }
+  ul.liste { list-style:none; margin:0; padding:0; } ul.liste li { padding:7px 0; border-bottom:1px solid #eceee4; } ul.liste li:last-child { border:0; }
+  .tik { display:inline-block; width:20px; font-weight:700; } .tik.ok { color:#2f6b1b; } .tik.bos { color:var(--turuncu); }
+  .adim { color:var(--gri); font-size:13px; margin-left:20px; }
+  code { background:#f1f1ec; padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; } th, td { border-bottom:1px solid #eceee4; padding:5px 7px; text-align:left; white-space:nowrap; }
+  td.n, th.n { text-align:right; }
+  .rozet { display:inline-block; font-size:12px; font-weight:650; border-radius:10px; padding:1px 8px; margin-right:6px; }
+  .rozet.yuksek { background:#f6dcd7; color:var(--kirmizi); } .rozet.orta { background:#f3ecd9; color:var(--turuncu); } .rozet.dusuk { background:#e8eadf; color:var(--gri); }
+  .chip { display:inline-block; border:1px solid var(--cizgi); border-radius:14px; padding:2px 10px; margin:0 6px 6px 0; font-size:13px; background:var(--yesil-a); }
+  .uyari { color:var(--turuncu); } .hata { color:var(--kirmizi); }
+  .tablo-kap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Durum Paneli <span class="sol" id="zaman" style="color:#dfe6cc"></span></h1>
+  <a href="/kararlar.html">Karar defteri</a><a href="/teklif.html">B2B teklif</a><a href="/">← Ofis</a><button id="yenile">Yenile</button>
+</header>
+<main id="kok"><section class="genis"><span class="sol">yükleniyor…</span></section></main>
+<script>
+'use strict';
+const el = (t, c, m) => { const e = document.createElement(t); if (c) e.className = c; if (m != null) e.textContent = m; return e; };
+const tl = n => n == null ? '—' : Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
+const yuzde = n => n == null ? '—' : '%' + (n * 100).toFixed(1);
+const yas = h => h == null ? '—' : h < 1 ? '<1 sa' : h < 48 ? Math.round(h) + ' sa' : Math.round(h / 24) + ' gün';
+function bolum(baslik, genis) { const s = el('section', genis ? 'genis' : ''); s.append(el('h2', null, baslik)); return s; }
+function hataMi(b) { return b && b.hata; }
+function hataKutusu(s, b) { s.append(el('div', 'hata', 'Bu bölüm okunamadı: ' + b.hata)); return s; }
+
+function kurulum(k) {
+  const s = bolum('Kurulum kontrol listesi'); if (hataMi(k)) return hataKutusu(s, k);
+  s.append(el('div', 'sol', k.tamam + ' / ' + k.toplam + ' tamam'));
+  const c = el('div', 'cubuk'); const i = el('i'); i.style.width = (k.tamam / k.toplam * 100) + '%'; c.append(i); s.append(c);
+  const ul = el('ul', 'liste');
+  k.maddeler.forEach(m => {
+    const li = el('li'); li.append(el('span', 'tik ' + (m.tamam ? 'ok' : 'bos'), m.tamam ? '✓' : '○'), document.createTextNode(m.ad + ' — ' + m.ayrinti));
+    if (!m.tamam) { const a = el('div', 'adim'); a.append(document.createTextNode('Yapılacak: ' + m.adim)); li.append(a); }
+    ul.append(li);
+  });
+  s.append(ul); return s;
+}
+function bulgular(b) {
+  const s = bolum('Dikkat gerektirenler'); if (hataMi(b)) return hataKutusu(s, b);
+  if (!b.ilk.length) { s.append(el('div', 'sol', 'Kural eşiklerini aşan bir şey yok.')); return s; }
+  s.append(el('div', 'sol', b.toplam + ' bulgu (ilk ' + b.ilk.length + ')'));
+  const ul = el('ul', 'liste');
+  b.ilk.forEach(x => { const li = el('li'); li.append(el('span', 'rozet ' + x.onem, x.onem), el('b', null, x.baslik)); if (x.ajan) li.append(el('span', 'sol', '  → ' + x.ajan)); li.append(el('div', 'sol', x.ayrinti)); ul.append(li); });
+  s.append(ul); return s;
+}
+function kanallar(k) {
+  const s = bolum('Kanallar', true); if (hataMi(k)) return hataKutusu(s, k);
+  const kap = el('div', 'tablo-kap'); const t = el('table'); const h = el('tr');
+  ['Kanal', 'Tür', 'Veri yaşı', 'Sipariş', 'Ciro (TL)', 'İptal', 'Düşük stok', 'Onaysız', 'Soru', 'Not'].forEach((x, i) => h.append(el('th', i > 2 && i < 9 ? 'n' : null, x))); t.append(h);
+  k.forEach(x => {
+    const r = el('tr');
+    if (!x.var) { r.append(el('td', null, x.kanal), el('td', null, x.tur)); const d = el('td', 'sol', 'veri yok'); d.colSpan = 8; r.append(d); t.append(r); return; }
+    const not = [x.hatalar.length ? 'kaynak hatası: ' + x.hatalar.join(',') : '', x.para_uyarisi ? 'para birimi doğrulanmadı' : ''].filter(Boolean).join('; ');
+    [x.kanal, x.tur, yas(x.yas_saat), x.siparis ?? '—', tl(x.ciro_tl), yuzde(x.iptal_orani), x.dusuk_stok, x.onaysiz, x.bekleyen_soru ?? '—', not || '—'].forEach((v, i) => r.append(el('td', (i > 2 && i < 9 ? 'n' : '') + (i === 9 && not ? ' uyari' : ''), String(v))));
+    t.append(r);
+  });
+  kap.append(t); s.append(kap); return s;
+}
+function karar(k) {
+  const s = bolum('Karar defteri'); if (hataMi(k)) return hataKutusu(s, k);
+  const ad = { bekliyor: 'karar bekleyen', onaylandi: 'uygulanacak', uygulandi: 'ölçülüyor', olculdu: 'ölçülmüş', reddedildi: 'reddedilen' };
+  Object.entries(ad).forEach(([d, a]) => s.append(el('span', 'chip', a + ': ' + (k.sayim[d] || 0))));
+  if (k.bekleyen.length) { const ul = el('ul', 'liste'); k.bekleyen.forEach(x => { const li = el('li'); li.append(document.createTextNode(x.baslik), el('span', 'sol', '  · ' + x.ajan + ' · ' + x.tur)); ul.append(li); }); s.append(ul); }
+  const a = el('a', null, 'Karar defterini aç →'); a.href = '/kararlar.html'; s.append(a); return s;
+}
+function analiz(a) {
+  const s = bolum('Marj, stok ve listeleme analizi'); if (hataMi(a)) return hataKutusu(s, a);
+  if (!a.var) { s.append(el('div', 'sol', 'Henüz analiz çıktısı yok: `python baglayicilar/analiz.py`')); return s; }
+  const ad = { iyi: 'iyi marj', dusuk: 'düşük marj', zarar: 'zararına', hesaplanamadi: 'hesaplanamadı', kargo_eksik: 'kargo eksik', para_birimi_tl_degil: 'TL değil' };
+  Object.entries(a.marj).forEach(([d, n]) => s.append(el('span', 'chip', (ad[d] || d) + ': ' + n)));
+  s.append(el('div'), el('span', 'chip', 'fiyat farkı: ' + a.fiyat_farki_sayisi), el('span', 'chip', 'stok bulgusu: ' + a.stok_bulgu_sayisi), el('span', 'chip', 'listeleme sorunu: ' + a.listeleme_sorun_sayisi));
+  const ev = Object.entries(a.eksik_veri).filter(([, n]) => n); if (ev.length) s.append(el('div', 'sol uyari', 'Eksik veri: ' + ev.map(([k, n]) => k + ' (' + n + ')').join(', ')));
+  return s;
+}
+function finans(f) {
+  const s = bolum('Finans (hakediş ve banka)'); if (hataMi(f)) return hataKutusu(s, f);
+  if (!f.var) { s.append(el('div', 'sol', 'Hakediş raporu ve banka ekstresi konunca mutabakat burada görünür: veri/ithal/<kanal>/hakedis.* ve veri/ithal/banka/ekstre.*')); return s; }
+  const m = f.mutabakat; if (m) s.append(el('span', 'chip', 'vadesi gelen: ' + tl(m.toplam_beklenen_vadesi_gelen) + ' TL'), el('span', 'chip', 'eşleşen: ' + tl(m.toplam_eslesen)), el('span', 'chip ' + (m.toplam_bulunamayan ? 'uyari' : ''), 'bankada bulunamayan: ' + tl(m.toplam_bulunamayan)));
+  else s.append(el('div', 'sol', 'Banka ekstresi yok: yalnız hakediş özeti var.'));
+  return s;
+}
+function site(x) {
+  const s = bolum('nidazeytin.com'); if (hataMi(x)) return hataKutusu(s, x);
+  const d = x.denetim, m = x.merchant, o = x.xml;
+  if (o.var) s.append(el('div', null, 'Ürün XML: ' + o.urun + ' ürün · barkodsuz ' + o.barkodsuz + ' · tek görsel ' + o.tek_gorsel + ' · stok 0: ' + o.stok_sifir + ' (' + yas(o.yas_saat) + ' önce)'));
+  if (d.var) { const e = el('div'); e.append(document.createTextNode('Denetim (' + d.sayfa + ' sayfa, ' + yas(d.yas_saat) + ' önce): kırık bağlantı ' + d.kirik_baglanti + ' · ')); ['yuksek', 'orta', 'dusuk'].forEach(k => e.append(el('span', 'rozet ' + k, k + ' ' + (d.onem_sayimi[k] || 0)))); s.append(e); }
+  else s.append(el('div', 'sol', 'Site denetimi henüz çalıştırılmadı: python baglayicilar/site_denetim.py'));
+  if (m.var) s.append(el('div', null, 'Merchant beslemesi: ' + m.beslemede + '/' + m.urun_xml + ' ürün · uyarılı ' + m.uyari + ' · GTIN yok ' + m.gtin_yok + ' · stokta değil ' + m.stokta_degil + (m.bozuk_jsonld ? ' · bozuk yapısal veri ' + m.bozuk_jsonld : '') + ' (' + yas(m.yas_saat) + ' önce)'));
+  return s;
+}
+function teklifler(t) {
+  const s = bolum('B2B teklifler'); if (hataMi(t)) return hataKutusu(s, t);
+  s.append(el('div', 'sol', t.toplam + ' teklif'));
+  const ul = el('ul', 'liste'); t.son.forEach(x => { const li = el('li'); const a = el('a', null, x.no); a.href = '/api/teklif/dosya?no=' + x.no + '&tur=musteri'; a.target = '_blank'; a.rel = 'noopener'; li.append(a, document.createTextNode(' · ' + x.tarih + ' · ' + x.musteri + ' · ' + tl(x.genel_toplam) + ' TL')); ul.append(li); });
+  s.append(ul); const l = el('a', null, 'Yeni teklif →'); l.href = '/teklif.html'; s.append(l); return s;
+}
+function zamanlayici(z) {
+  const s = bolum('Zamanlayıcı'); if (hataMi(z)) return hataKutusu(s, z);
+  s.append(el('div', null, (z.etkin ? 'Etkin' : 'Kapalı') + ' · model görevleri: ' + (z.model_gorevleri ? 'açık' : 'kapalı (yalnız öneri)') + ' · çekim saatleri: ' + z.cekim_saatleri.join(', ') + ' · özet: ' + z.ozet_saati));
+  s.append(el('div', 'sol', 'Son tur: ' + (z.son_tik_yas_saat == null ? 'henüz yok' : yas(z.son_tik_yas_saat) + ' önce') + ' · son günlük özet: ' + (z.son_gunluk_ozet || 'yok') + ' · bugün başlatılan model görevi: ' + z.bugun_model_gorevi));
+  return s;
+}
+async function yukle() {
+  try {
+    const r = await fetch('/api/panel', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json();
+    document.getElementById('zaman').textContent = new Date(d.zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+    document.getElementById('kok').replaceChildren(kurulum(d.kurulum), bulgular(d.bulgular), kanallar(d.kanallar), karar(d.karar_defteri), analiz(d.analiz), finans(d.finans), site(d.site), teklifler(d.teklifler), zamanlayici(d.zamanlayici));
+  } catch (e) { document.getElementById('kok').replaceChildren((() => { const s = bolum('Panel okunamadı', true); s.append(el('div', 'hata', e.message)); return s; })()); }
+}
+document.getElementById('yenile').onclick = yukle;
+yukle(); setInterval(() => { if (!document.hidden) yukle(); }, 60000);
+</script>
+</body>
+</html>

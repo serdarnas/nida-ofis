@@ -223,6 +223,16 @@ ajan (`linkedin-b2b`, `iletisim-destek`) yalnız teklif mailini yazar. Teklifi g
 - Henüz yapılmayanlar (karar ve veri gerektirir): yeni kanallar (Çiçeksepeti vb.), e-posta pazarlaması
   (müşteri listesi/İYS izni gerekir; bu sürümde müşteri verisi toplanmaz).
 
+## Durum paneli (`panel.py`, `on-yuz/panel.html`)
+`http://127.0.0.1:8796/panel.html` (ofiste "CEO soruyor" kartında "Durum paneli ↗"): kurulumun neresinde olduğunu ve tüm sistemlerin durumunu tek sayfada gösterir. **Yalnız okur**
+(dosyalar; ağ ve model yok), 60 saniyede bir yenilenir. `GET /api/panel` aynı veriyi JSON verir; `python panel.py` terminalde kurulum özetini yazar.
+- **Kurulum kontrol listesi:** katalog, birim maliyetler, ana stok, marj varsayımları (`veri/analiz.json`), B2B teklif politikası (`veri/teklif.json`), pazaryeri API
+  anahtarları, zamanlayıcı. Tamamlanmayan her madde için **yapılacak adım** yazılır (neyi nereye gireceğin).
+- **Dikkat gerektirenler** (zamanlayıcı kural motoru), **kanallar** (veri yaşı, sipariş, ciro, iptal, düşük stok, onaysız, soru, kaynak hatası, para birimi uyarısı),
+  **karar defteri** özeti, **marj/stok/listeleme** analizi, **finans** mutabakatı, **site** (XML, denetim, Merchant beslemesi), **B2B teklifler**, **zamanlayıcı**.
+- **Güvenlik:** API anahtarı, parola, IBAN gibi DEĞERLER okunmaz ve döndürülmez; ortam değişkenleri için yalnız "dolu/boş" bilgisi verilir (testle doğrulanır). Bir bölümün dosyası bozuksa
+  yalnız o bölüm "okunamadı" der, panel çalışmaya devam eder. Sunucu ağa açıksa (`OFIS_HOST=0.0.0.0`) parola korumasıyla birlikte aynı şekilde korunur.
+
 ## Güvenlik notları
 - **Yalnız `127.0.0.1`.** `Host` ve `Origin` başlıkları yalnız localhost/127.0.0.1 kabul edilir (DNS rebinding ve
   başka sitelerden istek atılmasına karşı). Sunucuyu `0.0.0.0`'a açma, ağa yayınlama.

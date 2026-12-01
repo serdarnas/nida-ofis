@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Durum paneli veri toplayıcı: kurulum kontrol listesi + tüm sistemlerin tek bakışta durumu. Yalnız stdlib, YALNIZ OKUR (dosyalar), ağ/model yok.
+
+`GET /api/panel` ve `on-yuz/panel.html` bunu kullanır. Elle: `python panel.py` (özet metin).
+Güvenlik: yalnız sayaçlar, durumlar ve dosya adları döner; API anahtarı/parola/IBAN gibi DEĞERLER asla okunup döndürülmez
+(ortam değişkenleri için yalnız "dolu mu" bilgisi). Bir bölümün dosyası bozuksa o bölüm {"hata": ...} döner, panel çökmez.
+"""
+import csv
+import json
+import os
+import sys
+from datetime import datetime
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ortak  # noqa: E402
+import oneriler  # noqa: E402
+import teklif  # noqa: E402
+import zamanlayici  # noqa: E402
+
+KOK = ortak.KOK
+KANALLAR = zamanlayici.KANALLAR
+KANAL_TURU = {**{k: "api" for k in zamanlayici.API_KANALLARI}, **{k: "rapor" for k in zamanlayici.RAPOR_KANALLARI}, "nidazeytin": "site"}
+ONEM = {"yuksek": 0, "orta": 1, "dusuk": 2}
+
+
+def _json(yol):
+    try:
+        with open(yol, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _yas_saat(iso, simdi):
+    try:
+        t = datetime.fromisoformat(str(iso))
+        t = t.replace(tzinfo=None) if t.tzinfo else t
+        return round(max((simdi - t).total_seconds() / 3600, 0.0), 1)
+    except (TypeError, ValueError):
+        return None
+
+
+def _korumali(fn):
+    def sarmal(*a, **k):
+        try:
+            return fn(*a, **k)
+        except Exception as e:   # tek bölümün hatası paneli düşürmesin
+            return {"hata": f"{type(e).__name__}: {str(e)[:120]}"}
+    return sarmal
+
+
+def _katalog(veri):
+    for ad in ("urunler.local.csv", "urunler.csv"):
+        yol = os.path.join(veri, ad)
+        if os.path.isfile(yol):
+            with open(yol, encoding="utf-8-sig", newline="") as f:
+                satirlar = [r for r in csv.DictReader(f) if (r.get("sku") or "").strip()]
+            dolu = lambda a: sum(1 for r in satirlar if str(r.get(a) or "").strip())  # noqa: E731
+            return {"dosya": ad, "urun": len(satirlar), "maliyet": dolu("birim_maliyet_tl"), "ambalaj": dolu("ambalaj_maliyet_tl"),
+                    "stok": dolu("stok_adet"), "min_stok": dolu("min_stok"), "kdv": dolu("kdv_orani"), "barkod": dolu("barkod")}
+    return {"dosya": None, "urun": 0, "maliyet": 0, "ambalaj": 0, "stok": 0, "min_stok": 0, "kdv": 0, "barkod": 0}
+
+
+@_korumali
+def kurulum(kok, ortam, simdi):
+    veri, ayarlar = os.path.join(kok, "veri"), []
+    k = _katalog(veri)
+    n = max(k["urun"], 1)
+    ayarlar.append({"id": "katalog", "ad": "Ürün kataloğu", "tamam": k["urun"] > 0 and k["dosya"] == "urunler.local.csv",
+                    "ayrinti": f"{k['urun']} ürün ({k['dosya'] or 'dosya yok'})" if k["dosya"] else "katalog yok",
+                    "adim": "`python baglayicilar/site_xml.py --katalog` ile siteden ürünleri al (veri/urunler.local.csv oluşur)."})
+    ayarlar.append({"id": "maliyet", "ad": "Birim maliyetler", "tamam": k["urun"] > 0 and k["maliyet"] >= 0.9 * n,
+                    "ayrinti": f"{k['maliyet']}/{k['urun']} ürünün maliyeti dolu",
+                    "adim": "veri/urunler.local.csv içine birim_maliyet_tl ve ambalaj_maliyet_tl girin (marj, teklif ve fiyat analizi buna bağlı)."})
+    ayarlar.append({"id": "stok", "ad": "Ana stok", "tamam": k["urun"] > 0 and k["stok"] >= 0.9 * n,
+                    "ayrinti": f"{k['stok']}/{k['urun']} ürünün ana stoğu dolu (min stok: {k['min_stok']})",
+                    "adim": "stok_adet ve min_stok sütunlarını doldurun (stok senkronu için). Sitedeki stok sayıları ana stok değildir."})
+    analiz = _json(os.path.join(veri, "analiz.json"))
+    ayarlar.append({"id": "analiz_ayar", "ad": "Marj varsayımları (veri/analiz.json)",
+                    "tamam": bool(analiz and analiz.get("komisyon_orani") and analiz.get("kargo_tarifesi")),
+                    "ayrinti": ("yok" if analiz is None else f"komisyon: {len(analiz.get('komisyon_orani') or {})} kanal, kargo tarifesi: {len(analiz.get('kargo_tarifesi') or {})} kanal"),
+                    "adim": "veri/analiz.example.json'ı veri/analiz.json olarak kopyalayıp kanal komisyonlarını ve kargo tarifelerini yazın."})
+    ayarlar.append({"id": "teklif_ayar", "ad": "B2B teklif politikası (veri/teklif.json)", "tamam": os.path.isfile(os.path.join(veri, "teklif.json")),
+                    "ayrinti": "var" if os.path.isfile(os.path.join(veri, "teklif.json")) else "yok (teklif hazırlanamaz)",
+                    "adim": "veri/teklif.example.json'ı veri/teklif.json olarak kopyalayıp B2B marj/kademe politikanızı yazın."})
+    api = {}
+    for kanal, anahtarlar in zamanlayici.API_KANALLARI.items():
+        api[kanal] = all(str(ortam.get(a, "")).strip() for a in anahtarlar)
+    ayarlar.append({"id": "api", "ad": "Pazaryeri API anahtarları (.env)", "tamam": any(api.values()),
+                    "ayrinti": ", ".join(f"{a}: {'dolu' if v else 'boş'}" for a, v in api.items()),
+                    "adim": "En az bir kanalın anahtarını .env'e yazın (şablon: .env.example) ve `python baglayicilar/<kanal>.py --sema` çalıştırın."})
+    z = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
+    var = os.path.isfile(os.path.join(kok, "zamanlama.json"))
+    ayarlar.append({"id": "zamanlayici", "ad": "Zamanlayıcı", "tamam": bool(z.get("etkin")) and var,
+                    "ayrinti": ("etkin" if z.get("etkin") else "kapalı") + (", model görevleri açık" if z["model_gorevleri"]["etkin"] else ", yalnız öneri modu"),
+                    "adim": "zamanlama.example.json'ı zamanlama.json olarak kopyalayıp \"etkin\": true yapın (önce yalnız öneri modunda birkaç gün bırakın)."})
+    return {"maddeler": ayarlar, "tamam": sum(1 for m in ayarlar if m["tamam"]), "toplam": len(ayarlar), "katalog": k}
+
+
+@_korumali
+def kanallar(kok, simdi):
+    veri, liste = os.path.join(kok, "veri"), []
+    for kanal in KANALLAR:
+        o = _json(os.path.join(veri, kanal, "ozet.json"))
+        hatalar = o.get("kaynak_hatalari") or {} if o else {}
+        # yalnız "dosya yok" hatası = rapor henüz konmamış (kanal kurulmamış): veri yok say
+        if not o or (hatalar and all(str(m).startswith("dosya yok") for m in hatalar.values()) and not o.get("siparis_paketi")):
+            liste.append({"kanal": kanal, "tur": KANAL_TURU.get(kanal, "?"), "var": False})
+            continue
+        tarihler = [_yas_saat(v, simdi) for v in (o.get("dosya_tarihleri") or {}).values()]
+        yas = max([t for t in tarihler if t is not None], default=None) if tarihler else _yas_saat(o.get("olusturma"), simdi)
+        liste.append({"kanal": kanal, "tur": KANAL_TURU.get(kanal, "?"), "var": True, "yas_saat": yas, "siparis": o.get("siparis_paketi"),
+                      "ciro_tl": o.get("gecerli_ciro_tl"), "iptal_orani": o.get("iptal_orani"), "dusuk_stok": len(o.get("dusuk_stok") or []),
+                      "onaysiz": len(o.get("onaysiz_urun") or []), "bekleyen_soru": o.get("bekleyen_soru"),
+                      "hatalar": sorted((o.get("kaynak_hatalari") or {}).keys()),
+                      "para_uyarisi": bool(o.get("para_birimi_dogrulanmadi") or "para biriminde" in str(o.get("not", "")))})
+    return liste
+
+
+@_korumali
+def analiz_bolumu(kok):
+    o = _json(os.path.join(kok, "veri", "analiz", "ozet.json"))
+    if not o:
+        return {"var": False}
+    toplam = {}
+    for d in (o.get("marj_durumlari") or {}).values():
+        for a, n in d.items():
+            toplam[a] = toplam.get(a, 0) + n
+    return {"var": True, "olusturma": o.get("olusturma"), "marj": toplam, "zarar": [{"sku": x["sku"], "kanal": x["kanal"], "net_marj_tl": x.get("net_marj_tl")}
+                                                                                    for x in (o.get("zarar_edenler") or [])[:5]],
+            "fiyat_farki_sayisi": o.get("fiyat_farki_sayisi", 0), "stok_bulgu_sayisi": o.get("stok_bulgu_sayisi", 0),
+            "listeleme_sorun_sayisi": o.get("listeleme_sorun_sayisi", 0), "eksik_veri": {k: len(v) for k, v in (o.get("eksik_veri") or {}).items()}}
+
+
+@_korumali
+def finans_bolumu(kok):
+    o = _json(os.path.join(kok, "veri", "finans", "ozet.json"))
+    if not o:
+        return {"var": False}
+    return {"var": True, "olusturma": o.get("olusturma"), "kanallar": o.get("kanallar"), "mutabakat": o.get("mutabakat_ozeti"), "hatalar": sorted((o.get("hatalar") or {}).keys())}
+
+
+@_korumali
+def karar_bolumu(kok):
+    dizin = os.path.join(kok, "durum")
+    l = oneriler.liste(dizin)
+    sayim = {d: sum(1 for x in l if x["durum"] == d) for d in oneriler.DURUMLAR}
+    bekleyen = [{"id": x["id"], "baslik": x["baslik"], "ajan": x["ajan"], "tur": x["tur"]} for x in sorted(l, key=lambda x: x["olusturma"], reverse=True) if x["durum"] == "bekliyor"][:6]
+    return {"sayim": sayim, "bekleyen": bekleyen, "karne": oneriler.karne(l)}
+
+
+@_korumali
+def teklif_bolumu(kok):
+    l = teklif.liste(os.path.join(kok, "durum"))
+    return {"toplam": len(l), "son": [{"no": x["no"], "tarih": x["tarih"], "musteri": x["musteri"], "genel_toplam": x["genel_toplam"]} for x in reversed(l[-5:])]}
+
+
+@_korumali
+def site_bolumu(kok, simdi):
+    veri = os.path.join(kok, "veri", "nidazeytin")
+    d, m, o = _json(os.path.join(veri, "denetim.json")), _json(os.path.join(kok, "cikti", "merchant", "rapor.json")), _json(os.path.join(veri, "ozet.json"))
+    sonuc = {"denetim": {"var": False}, "merchant": {"var": False}, "xml": {"var": False}}
+    if d:
+        sayim = {}
+        for b in d.get("bulgular", []):
+            sayim[b["onem"]] = sayim.get(b["onem"], 0) + 1
+        sonuc["denetim"] = {"var": True, "yas_saat": _yas_saat(d.get("olusturma"), simdi), "sayfa": d.get("taranan_sayfa"), "kirik_baglanti": len(d.get("kirik_baglantilar") or []),
+                            "onem_sayimi": sayim, "ilk": [{"kod": b["kod"], "onem": b["onem"], "sayfa": b["sayfa"]} for b in d.get("bulgular", [])[:6]]}
+    if m:
+        sonuc["merchant"] = {"var": True, "yas_saat": _yas_saat(m.get("olusturma"), simdi), "beslemede": m.get("beslemede"), "urun_xml": m.get("urun_xml"), "haric": len(m.get("haric") or {}),
+                             "uyari": len(m.get("uyarilar") or {}), "gtin_yok": len(m.get("gtin_yok") or []), "stokta_degil": len(m.get("stokta_degil") or []),
+                             "bozuk_jsonld": len(m.get("bozuk_jsonld_sayfalar") or [])}
+    if o:
+        k = o.get("site_kalitesi") or {}
+        sonuc["xml"] = {"var": True, "yas_saat": _yas_saat(o.get("olusturma"), simdi), "urun": k.get("urun"), "barkodsuz": len(k.get("barkodsuz") or []),
+                        "tek_gorsel": len(k.get("tek_gorsel") or []), "stok_sifir": len(k.get("stok_sifir_aktif") or [])}
+    return sonuc
+
+
+@_korumali
+def zamanlayici_bolumu(kok, simdi):
+    ayar = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
+    d = _json(os.path.join(kok, "durum", "zamanlayici.json")) or {}
+    gunluk = os.path.join(kok, "cikti", "gunluk")
+    son = sorted(os.listdir(gunluk))[-1] if os.path.isdir(gunluk) and os.listdir(gunluk) else None
+    return {"etkin": bool(ayar.get("etkin")), "model_gorevleri": bool(ayar["model_gorevleri"]["etkin"]), "cekim_saatleri": ayar["cekim"]["saatler"],
+            "ozet_saati": ayar["sabah_ozeti"].get("saat"), "son_tik_yas_saat": _yas_saat(d.get("son_tik"), simdi), "son_gunluk_ozet": son,
+            "bugun_model_gorevi": (d.get("model_sayac") or {}).get(simdi.strftime("%Y-%m-%d"), 0)}
+
+
+@_korumali
+def bulgular_bolumu(kok, simdi):
+    ayar = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
+    b = zamanlayici.kurallari_degerlendir(ayar, simdi, os.path.join(kok, "veri"))
+    b.sort(key=lambda x: (ONEM.get(x["onem"], 9), x["anahtar"]))
+    return {"toplam": len(b), "ilk": [{"onem": x["onem"], "baslik": x["baslik"], "ajan": x["ajan"], "ayrinti": x["ayrinti"][:200]} for x in b[:12]]}
+
+
+def durum(kok=None, ortam=None, simdi=None):
+    kok = kok or KOK
+    ortam = ortam if ortam is not None else os.environ
+    simdi = simdi or datetime.now()
+    return {"zaman": simdi.isoformat(timespec="seconds"), "kurulum": kurulum(kok, ortam, simdi), "kanallar": kanallar(kok, simdi),
+            "analiz": analiz_bolumu(kok), "finans": finans_bolumu(kok), "karar_defteri": karar_bolumu(kok), "teklifler": teklif_bolumu(kok),
+            "site": site_bolumu(kok, simdi), "zamanlayici": zamanlayici_bolumu(kok, simdi), "bulgular": bulgular_bolumu(kok, simdi)}
+
+
+def main():
+    d = durum()
+    k = d["kurulum"]
+    print(f"Kurulum: {k['tamam']}/{k['toplam']} tamam")
+    for m in k["maddeler"]:
+        print(f"  [{'x' if m['tamam'] else ' '}] {m['ad']}: {m['ayrinti']}")
+        if not m["tamam"]:
+            print(f"        -> {m['adim']}")
+    print(f"Bulgular: {d['bulgular'].get('toplam', '?')} · karar bekleyen öneri: {d['karar_defteri'].get('sayim', {}).get('bekliyor', '?')}")
+
+
+if __name__ == "__main__":
+    main()

@@ -25,6 +25,7 @@ import evren_istemci  # noqa: E402
 import zamanlayici  # noqa: E402
 import oneriler  # noqa: E402
 import teklif  # noqa: E402
+import panel  # noqa: E402
 from baglayicilar import temel as baglayici_temel  # noqa: E402
 
 HOST = os.environ.get("OFIS_HOST", "127.0.0.1")
@@ -519,6 +520,8 @@ class Isleyici(SimpleHTTPRequestHandler):
             return self._json(200, token_sayac.api_yaniti())
         if yol.path == "/api/hafiza":
             return self._json(200, hafiza_yaniti())
+        if yol.path == "/api/panel":
+            return self._json(200, panel.durum())
         if yol.path == "/api/teklif/katalog":
             try:
                 return self._json(200, {"urunler": teklif.katalog_ozeti()})
