@@ -29,6 +29,7 @@ python baglayicilar/n11.py --sema           # yalnız alan adları/tipler
 python baglayicilar/pazarama.py             # DOĞRULANMAMIŞ uçlar: önce --sema ile yanıt şeklini gör
 python baglayicilar/pazarama.py --sema
 python baglayicilar/ithal.py pttavm --sema  # PttAVM: panel raporunun (veri/ithal/pttavm/) yalnız sütun başlıkları + eşleşme
+python baglayicilar/ithal.py akilliesnaf    # PTT Akıllı Esnaf: aynı panel raporu yolu
 python baglayicilar/ithal.py temu           # Temu: API yok, aynı panel raporu yolu (İngilizce başlıklar tanınır)
 python baglayicilar/ithal.py pttavm         # raporu içe aktar -> veri/pttavm/ (API yok: akilliesnaf, temu da aynı yolla)
 python baglayicilar/amazon.py                # Amazon.com.tr (SP-API): önce --sema ile yanıt şeklini doğrula
@@ -60,3 +61,9 @@ istekler) ile açılır; Türkiye için ağ geçidi ve imza algoritması doğrul
 koy, `python baglayicilar/ithal.py temu --sema` ile eşleşmeyi gör. Rapor para birimi taşımaz: ozet.json notu
 "tutarların TL olduğu doğrulanmadı" der; ajan ciroyu TL diye raporlamaz. Temu "Ödemeler" (mutabakat) dosyası ayrı bir
 dosyadır (ödeme/kesinti) ve bu içe aktarıcıda yok; hakediş kontrolü için sonraki iştir.
+
+### PTT Akıllı Esnaf
+Resmi bir API belgesi bulunamadı (yalnız gayriresmî üçüncü taraf bir PHP sarmalayıcı var; PttAVM API'siyle karıştırma).
+PttAVM gibi panel raporu kullanılır: `veri/ithal/akilliesnaf/siparisler.xlsx` / `urunler.xlsx` (ya da `.csv`) ->
+`python baglayicilar/ithal.py akilliesnaf --sema` -> `python baglayicilar/ithal.py akilliesnaf`. Çıktı `veri/akilliesnaf/`.
+Sütun başlıkları tutmazsa `veri/ithal/akilliesnaf.eslesme.json` yaz (bkz. yukarısı).

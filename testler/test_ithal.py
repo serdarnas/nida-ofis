@@ -189,6 +189,19 @@ class IthalTesti(unittest.TestCase):
         self.assertIn("TL olduğu doğrulanmadı", o["not"])
         self.assertEqual([x["sku"] for x in o["dusuk_stok"]], ["NZ-YAG-EH-1L"])
 
+    def test_akilliesnaf_kanali_ayni_yolla_calisir(self):
+        os.makedirs(os.path.join(self.girdi, "akilliesnaf"))
+        for ad, icerik in (("siparisler.csv", SIPARIS_CSV), ("urunler.csv", URUN_CSV)):
+            with open(os.path.join(self.girdi, "akilliesnaf", ad), "wb") as f:
+                f.write(icerik.encode("utf-8-sig"))
+        with tempfile.TemporaryDirectory() as cikti:
+            yazilan, hatalar = i.calistir("akilliesnaf", dizin=cikti, katalog={})
+            self.assertEqual(hatalar, {})
+            with open(os.path.join(cikti, "ozet.json"), encoding="utf-8") as f:
+                o = json.load(f)
+        self.assertEqual((o["siparis_paketi"], o["gecerli_paket"], o["iptal_paket"]), (2, 1, 1))
+        self.assertNotIn("para_birimi_dogrulanmadi", o)  # yalnız Temu için
+
     def test_bilinmeyen_kanal(self):
         with self.assertRaises(temel.BaglayiciHatasi):
             i.calistir("yok")
