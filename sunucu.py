@@ -23,6 +23,7 @@ import kopru  # noqa: E402
 import token_sayac  # noqa: E402
 import evren_istemci  # noqa: E402
 import zamanlayici  # noqa: E402
+import oneriler  # noqa: E402
 
 HOST = os.environ.get("OFIS_HOST", "127.0.0.1")
 ILK_PORT = int(os.environ.get("OFIS_PORT") or os.environ.get("PORT") or "8796")
@@ -381,6 +382,11 @@ def hafiza_yaniti():
     return {"hafiza": dosyalar}
 
 
+def oneriler_yaniti():
+    liste = sorted(oneriler.liste(), key=lambda o: o["olusturma"], reverse=True)[:300]
+    return {"oneriler": liste, "karne": oneriler.karne(liste), "olcum_gun": oneriler.OLCUM_GUN}
+
+
 # ---------- HTTP ----------
 
 class Isleyici(SimpleHTTPRequestHandler):
@@ -443,6 +449,28 @@ class Isleyici(SimpleHTTPRequestHandler):
             raise IstekHatasi(400, "JSON nesne olmalı")
         return veri
 
+    def _oneri_cikti(self, sorgu):
+        """Önerinin kaynak ajan çıktısını (cikti/ altındaki .md) düz metin verir; yol istemciden değil kayıttan gelir."""
+        oid = (sorgu.get("id") or [""])[0]
+        if not oneriler.ID_DESENI.match(oid):
+            return self._json(400, {"hata": "geçersiz öneri id"})
+        kayit = next((o for o in oneriler.liste() if o["id"] == oid), None)
+        if not kayit or not kayit.get("cikti"):
+            return self._json(404, {"hata": "çıktı yok"})
+        kok = os.path.realpath(ortak.CIKTI_DIZINI)
+        yol = os.path.realpath(os.path.join(ortak.KOK, kayit["cikti"]))
+        if os.path.commonpath([kok, yol]) != kok or not yol.endswith(".md") or not os.path.isfile(yol):
+            return self._json(404, {"hata": "çıktı yok"})
+        with open(yol, encoding="utf-8") as f:
+            govde = f.read(60000).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(govde)))
+        self.send_header("Cache-Control", "no-store")
+        self._cors()
+        self.end_headers()
+        self.wfile.write(govde)
+
     def do_OPTIONS(self):
         if not self._guvenlik():
             return
@@ -464,6 +492,15 @@ class Isleyici(SimpleHTTPRequestHandler):
             return self._json(200, token_sayac.api_yaniti())
         if yol.path == "/api/hafiza":
             return self._json(200, hafiza_yaniti())
+        if yol.path == "/api/oneriler":
+            return self._json(200, oneriler_yaniti())
+        if yol.path == "/api/oneri/cikti":
+            return self._oneri_cikti(parse_qs(yol.query))
+        if yol.path == "/api/aylik":
+            ay = (parse_qs(yol.query).get("ay") or [datetime.now().strftime("%Y-%m")])[0]
+            if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", ay):
+                return self._json(400, {"hata": "ay YYYY-AA olmalı"})
+            return self._json(200, {"ay": ay, "markdown": oneriler.aylik_ozet(ay)})
         if yol.path == "/api/zamanlayici":
             return self._json(200, zamanlayici.durum_yaniti())
         if yol.path == "/api/kota":
@@ -514,6 +551,25 @@ class Isleyici(SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(ses_bayt)
                 return
+            if yol in ("/api/oneri/karar", "/api/oneri/uygulandi"):
+                oid = veri.get("id")
+                if not isinstance(oid, str) or not oneriler.ID_DESENI.match(oid):
+                    raise IstekHatasi(400, "geçersiz öneri id")
+                metinler = {k: veri.get(k) for k in ("not", "baslik", "beklenen_etki", "tarih")}
+                if any(v is not None and not isinstance(v, str) for v in metinler.values()):
+                    raise IstekHatasi(400, "not/baslik/beklenen_etki/tarih metin olmalı")
+                try:
+                    if yol == "/api/oneri/karar":
+                        o = oneriler.karar(oid, str(veri.get("karar")), metinler["not"], metinler["baslik"],
+                                           metinler["beklenen_etki"])
+                    else:
+                        o = oneriler.uygulandi(oid, metinler["tarih"], metinler["not"])
+                except KeyError:
+                    raise IstekHatasi(404, "öneri bulunamadı")
+                except ValueError as e:
+                    raise IstekHatasi(409, str(e))
+                ortak.olay_yaz({"tur": "oneri_karari", "oneri": oid, "ajan": o["ajan"], "durum": o["durum"]})
+                return self._json(200, {"oneri": o})
             raise IstekHatasi(404, "yok")
         except IstekHatasi as e:
             return self._json(e.kod, {"hata": str(e)})

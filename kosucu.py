@@ -17,6 +17,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
+import oneriler  # noqa: E402
 import token_sayac  # noqa: E402
 import evren_istemci  # noqa: E402
 
@@ -46,6 +47,9 @@ Aşağıdakiler kullanıcının sana daha önce söylediği tercih ve revizeler.
 Cevabın kısa olsun (en fazla ~15 satır), her iddiaya dosya yolu ver.
 Bu koşuda kullanıcının tercihine dair KALICI yeni bir şey öğrendiysen (revize, kural, beğeni/ret) en sona
 <hafiza_ekle>tek satırlık madde</hafiza_ekle> yaz. Öğrenmediysen bu bloğu yazma.
+Kullanıcının uygulayabileceği somut öneri(ler) verdiysen (en fazla 5) en sona, hafıza bloğundan ayrı olarak
+<oneriler>[{{"baslik": "kısa öneri", "tur": "fiyat|stok|listeleme|kampanya|icerik|reklam|diger", "kanal": "trendyol|hepsiburada|n11|pazarama|pttavm|akilliesnaf|amazon|ozon|temu ya da boş", "sku": ["katalog SKU'ları"], "beklenen_etki": "ölçülebilir tek cümle"}}]</oneriler>
+yaz (geçerli JSON). Uygulayacak olan kullanıcıdır; sen uygulamazsın. Öneri yoksa bu bloğu yazma.
 """
 
 
@@ -287,6 +291,13 @@ def bitir(ajan, baglam, sonuc, hata, baslangic, log_yolu, cikti_dizini):
     eklenen = hafizaya_ekle(ajan["id"], metin) if basarili else []
     temiz = HAFIZA_DESENI.sub("", metin).strip()
     cikti_yolu = os.path.join(cikti_dizini, f"{baglam['kosu_id']}.md")
+    oneri_idleri = []
+    if basarili:
+        try:  # öneri bloğunu çıktıdan ayır ve karar defterine yaz; hata koşuyu asla düşürmesin
+            temiz, oneri_idleri = oneriler.cikti_kaydi(ajan["id"], baglam["kosu_id"], temiz,
+                                                       os.path.relpath(cikti_yolu, ortak.KOK).replace("\\", "/"))
+        except Exception as e:
+            print(f"(öneri defteri yazılamadı: {type(e).__name__})", flush=True)
     with open(cikti_yolu, "w", encoding="utf-8") as f:
         f.write(temiz or f"(çıktı yok) {hata or ''}")
     olay = {
@@ -296,7 +307,7 @@ def bitir(ajan, baglam, sonuc, hata, baslangic, log_yolu, cikti_dizini):
         "maliyet_usd": (sonuc or {}).get("total_cost_usd"),
         "tur_sayisi": (sonuc or {}).get("num_turns"),
         "claude_sure_ms": (sonuc or {}).get("duration_ms"),
-        "hafiza_eklendi": eklenen,
+        "hafiza_eklendi": eklenen, "oneriler": oneri_idleri,
         "log": os.path.relpath(log_yolu, ortak.KOK),
         "cikti": os.path.relpath(cikti_yolu, ortak.KOK),
     }

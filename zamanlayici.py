@@ -26,6 +26,7 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
+import oneriler  # noqa: E402
 
 KOK = ortak.KOK
 AYAR_DOSYASI = os.path.join(KOK, "zamanlama.json")
@@ -295,7 +296,7 @@ def _analiz_bulgulari(analiz, veri_kok):
     return out
 
 
-def gunluk_ozet_uret(ayar, simdi, bulgular, veri_kok=None):
+def gunluk_ozet_uret(ayar, simdi, bulgular, veri_kok=None, oneri_sayim=None):
     """Günlük özet: tamamen kodla, model yok. Markdown."""
     s = [f"# Günlük özet — {simdi:%d.%m.%Y %H:%M}", "",
          "_Kodla üretildi (model çağrılmadı). Rakamlar bağlayıcı çıktılarındandır._", ""]
@@ -328,6 +329,12 @@ def gunluk_ozet_uret(ayar, simdi, bulgular, veri_kok=None):
             s.append(f"- **[{b['onem']}] {b['baslik']}**{ek}: {b['ayrinti']}")
     else:
         s.append("- Kural eşiklerini aşan bir şey yok.")
+    if oneri_sayim is not None:
+        s += ["", "## Karar defteri", "",
+              f"- Karar bekleyen öneri: **{oneri_sayim.get('bekliyor', 0)}** · onaylanıp uygulanmayı bekleyen: "
+              f"{oneri_sayim.get('onaylandi', 0)} · uygulanmış, ölçülmeyi bekleyen: {oneri_sayim.get('uygulandi', 0)} · "
+              f"ölçülmüş: {oneri_sayim.get('olculdu', 0)}",
+              "- Karar vermek için ofiste `/kararlar.html` sayfasını aç."]
     s += ["", "## Karar sende", "",
           "Aşağıdaki işleri ajanlara vermek için ofiste ilgili ajana görev ver ya da `zamanlama.json` içinde "
           "`model_gorevleri.etkin` seçeneğini aç. Ajanlar yalnız taslak üretir; yayın, fiyat, mail ve ödeme sende."]
@@ -346,13 +353,16 @@ def _varsayilan_calistir(komut, zaman_asimi):
 
 class Zamanlayici:
     def __init__(self, ayar_fn=ayar_yukle, gorev_baslat=None, olay_yaz=ortak.olay_yaz, calistir=_varsayilan_calistir,
-                 simdi_fn=datetime.now, veri_kok=None, durum_dosyasi=None, gunluk_dizin=None, ortam=None):
+                 simdi_fn=datetime.now, veri_kok=None, durum_dosyasi=None, gunluk_dizin=None, ortam=None,
+                 oneri_dizin=None, aylik_dizin=None, katalog=None, hafizaya=True):
         self.ayar_fn, self.gorev_baslat, self.olay_yaz = ayar_fn, gorev_baslat, olay_yaz
         self.calistir, self.simdi_fn = calistir, simdi_fn
         self.veri_kok = veri_kok or VERI_KOK
         self.durum_dosyasi = durum_dosyasi or DURUM_DOSYASI
         self.gunluk_dizin = gunluk_dizin or GUNLUK_DIZIN
         self.ortam = ortam if ortam is not None else os.environ
+        self.oneri_dizin, self.katalog, self.hafizaya = oneri_dizin, katalog, hafizaya
+        self.aylik_dizin = aylik_dizin or os.path.join(ortak.CIKTI_DIZINI, "aylik")
         self._durdur = threading.Event()
         self._kilit = threading.Lock()
 
@@ -447,11 +457,34 @@ class Zamanlayici:
         d["model_sayac"] = {g: n for g, n in d["model_sayac"].items() if g >= (simdi - timedelta(days=7)).strftime("%Y-%m-%d")}
         return sonuc
 
+    def karar_defteri_isleri(self, simdi, d):
+        """Kodla: sipariş defterini güncelle, vadesi gelen öneri ölçümlerini yap (ajan hafızasına yazar), ayın özetini üret."""
+        sonuc = {}
+        try:
+            sonuc["defter"] = oneriler.defter_guncelle(dizin=self.oneri_dizin, veri_kok=self.veri_kok, katalog=self.katalog)
+            sonuc["olculen"] = oneriler.olcum_calistir(simdi, self.oneri_dizin, self.veri_kok, hafizaya=self.hafizaya)
+            for oid in sonuc["olculen"]:
+                self.olay_yaz({"tur": "zamanlayici", "alt": "olcum", "oneri": oid})
+            onceki_ay = (simdi.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+            if d.get("aylik_yapilan") != onceki_ay and oneriler.defter_oku(self.oneri_dizin)["siparisler"]:
+                os.makedirs(self.aylik_dizin, exist_ok=True)
+                yol = os.path.join(self.aylik_dizin, f"{onceki_ay}.md")
+                with open(yol, "w", encoding="utf-8") as f:
+                    f.write(oneriler.aylik_ozet(onceki_ay, self.oneri_dizin, self.veri_kok))
+                d["aylik_yapilan"] = onceki_ay        # durumu tik() yazar (bayat üzerine yazmayı önler)
+                sonuc["aylik"] = os.path.relpath(yol, KOK)
+                self.olay_yaz({"tur": "zamanlayici", "alt": "aylik_ozet", "dosya": sonuc["aylik"]})
+        except Exception as e:           # karar defteri hatası çekim/özet akışını durdurmasın
+            sonuc["hata"] = f"{type(e).__name__}: {str(e)[:120]}"
+            self.olay_yaz({"tur": "zamanlayici", "alt": "hata", "detay": sonuc["hata"]})
+        return sonuc
+
     def ozet_yaz(self, ayar, simdi, bulgular):
         os.makedirs(self.gunluk_dizin, exist_ok=True)
         yol = os.path.join(self.gunluk_dizin, f"{simdi:%Y-%m-%d}.md")
         with open(yol, "w", encoding="utf-8") as f:
-            f.write(gunluk_ozet_uret(ayar, simdi, bulgular, self.veri_kok))
+            f.write(gunluk_ozet_uret(ayar, simdi, bulgular, self.veri_kok,
+                                     oneriler.ozet_satirlari(self.oneri_dizin)))
         self.olay_yaz({"tur": "zamanlayici", "alt": "gunluk_ozet", "dosya": os.path.relpath(yol, KOK),
                        "bulgu": len(bulgular)})
         return yol
@@ -471,6 +504,7 @@ class Zamanlayici:
             bekleyen = [s for s in ayar["cekim"]["saatler"] if s <= hm and f"cekim:{s}" not in yapilan]
             if bekleyen:
                 rapor["cekim"] = self.cekim_yap(ayar)
+                rapor["defter"] = self.karar_defteri_isleri(simdi, d)
                 bulgular = kurallari_degerlendir(ayar, simdi, self.veri_kok)
                 rapor["tetik"] = self.tetikle(bulgular, ayar, d, simdi)
                 d["son_bulgular"] = [{k: b[k] for k in ("anahtar", "onem", "baslik", "ajan", "kanal")} for b in bulgular]

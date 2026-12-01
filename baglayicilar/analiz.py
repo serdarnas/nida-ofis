@@ -362,6 +362,11 @@ def main():
         raise SystemExit(f"Analiz: {e}")
     for y in yazilan:
         print("yazıldı:", os.path.relpath(y, ortak.KOK))
+    try:   # sipariş defterini de güncelle (karar defterinin ölçümü için geçmiş biriktirir)
+        import oneriler
+        print("sipariş defteri:", oneriler.defter_guncelle())
+    except Exception as e:
+        print(f"(sipariş defteri güncellenemedi: {type(e).__name__})")
     print(f"zarar: {len(ozet['zarar_edenler'])} · düşük marj: {len(ozet['dusuk_marjlilar'])} · "
           f"stok bulgusu: {ozet['stok_bulgu_sayisi']} · listeleme sorunu: {ozet['listeleme_sorun_sayisi']}")
 

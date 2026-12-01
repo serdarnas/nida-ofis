@@ -188,7 +188,9 @@ class ZamanlayiciTesti(unittest.TestCase):
             ayar_fn=lambda: self.ayarlar, gorev_baslat=self.gorev_baslat, olay_yaz=self.olaylar.append,
             calistir=self.calistir, simdi_fn=lambda: self.zaman[0], veri_kok=self.kok,
             durum_dosyasi=os.path.join(self.t.name, "durum.json"), gunluk_dizin=os.path.join(self.t.name, "gunluk"),
-            ortam={"OZON_CLIENT_ID": "x", "OZON_API_KEY": "y"})
+            ortam={"OZON_CLIENT_ID": "x", "OZON_API_KEY": "y"},
+            oneri_dizin=os.path.join(self.t.name, "oneri"), aylik_dizin=os.path.join(self.t.name, "aylik"),
+            katalog={}, hafizaya=False)
         os.makedirs(os.path.join(self.kok, "trendyol"))
         with open(os.path.join(self.kok, "trendyol", "ozet.json"), "w", encoding="utf-8") as f:
             json.dump({"olusturma": SIMDI.isoformat(), "siparis_paketi": 40, "iptal_orani": 0.0,

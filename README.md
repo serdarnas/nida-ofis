@@ -180,6 +180,28 @@ başlatmak gerekmez; ayar her turda okunur).
 - Elle: `python zamanlayici.py --kuru` (mevcut veriye kuralları uygula, bulguları yaz) · `--simdi` (çekim + günlük özet, model yok) ·
   `GET /api/zamanlayici` (durum). Tamamen kapatmak için `OFIS_ZAMANLAYICI=0`.
 
+## Karar defteri ve ölçüm (Faz 4)
+Ajanlar canlı mağazaya yazmaz; çıktıları **öneri** olarak deftere düşer ve uygulayan sensin. Defter bu akışı kaydeder ve işe yarayıp
+yaramadığını ölçer:
+1. **Öneri:** ajan çıktısının sonundaki `<oneriler>[...]</oneriler>` bloğu (başlık, tür, kanal, SKU, beklenen etki) deftere `bekliyor`
+   olarak yazılır; blok yoksa tek "genel" kayıt açılır (ölçülemez). Blok çıktıdan çıkarılır.
+2. **Karar:** `http://127.0.0.1:8796/kararlar.html` (ofiste "CEO soruyor" kartında "Karar defteri ↗"): Onayla / Reddet / Düzenle
+   (başlık, beklenen etki, not) / Yeniden aç. Ajan çıktısını sayfada okuyabilirsin.
+3. **Uygulandı:** onayladığını panelde kendin uygular, "Uyguladım" dersin (tarih seçilebilir): o günün **taban** ölçümü (önceki 14 gün
+   satış adedi/ciro, marj durumu) kaydedilir.
+4. **Ölçüm:** 14 gün sonra kod, sipariş defterinden önce/sonra **satış hızını** karşılaştırır: `iyilesti` (≥ +%10), `kotulesti` (≤ −%10),
+   `belirsiz`, `yetersiz_veri` (taban/sonra penceresinde 3 günden az veri), `olculemez` (genel öneri). Sonuç ilgili ajanın
+   **hafızasına** yazılır ("neyin işe yaradığı" sonraki koşulara girer; yetersiz/ölçülemeyen sonuç yazılmaz).
+   **Sonuç bir belirtidir, nedensellik kanıtı değil:** mevsim, kampanya, fiyat dışı etkenler kontrol edilmez.
+5. **Sipariş defteri** (`durum/siparis_defteri.json`): bağlayıcıların 14 günlük çekimlerini birleştirip tekilleştiren geçmiş; müşteri verisi
+   yok (kanal, tarih, durum, SKU/adet/tutar). Zamanlayıcı her çekimde günceller; elle: `python oneriler.py --defter` ya da
+   `python baglayicilar/analiz.py`. Geçmiş bu defter açıldığı günden itibaren birikir: ölçüm için öncesinde de veri gerekir.
+6. **Aylık özet** (kodla, model yok): kanal bazında geçerli sipariş/adet/ciro, önceki aya göre değişim, iptal oranı, marj durumu,
+   komisyon, ajan karnesi ve ölçülmüş sonuçlar. `GET /api/aylik?ay=2026-12`, `python oneriler.py --aylik 2026-12` ya da zamanlayıcı
+   ayın ilk çekiminde önceki ayı `cikti/aylik/` altına yazar. Reklam geri dönüşü (ROAS/ACOS) yok: reklam verisi bu sürümde kapsam dışı.
+- API: `GET /api/oneriler`, `POST /api/oneri/karar` `{id, karar: onayla|reddet|ac|iptal, not?, baslik?, beklenen_etki?}`,
+  `POST /api/oneri/uygulandi` `{id, tarih?, not?}`, `GET /api/oneri/cikti?id=` (yalnız `cikti/` altındaki .md), `GET /api/aylik`.
+
 ## Güvenlik notları
 - **Yalnız `127.0.0.1`.** `Host` ve `Origin` başlıkları yalnız localhost/127.0.0.1 kabul edilir (DNS rebinding ve
   başka sitelerden istek atılmasına karşı). Sunucuyu `0.0.0.0`'a açma, ağa yayınlama.
