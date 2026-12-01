@@ -44,6 +44,7 @@ python baglayicilar/site_xml.py            # nidazeytin.com ürün XML'i -> veri
 python baglayicilar/site_xml.py --katalog  # + veri/urunler.local.csv'yi site ürünleriyle doldur/birleştir (maliyete/stoğa dokunmaz)
 python baglayicilar/merchant_feed.py        # Google Merchant Center beslemesi -> cikti/merchant/feed.xml + rapor.json (önce site_xml.py)
 python baglayicilar/site_denetim.py        # nidazeytin.com site sağlığı/teknik SEO denetimi (~100 sayfa, ~7 dk) -> veri/nidazeytin/denetim.json + cikti/site_denetim/<gün>.md
+python baglayicilar/seo_onerileri.py       # denetim bulgularından SEO düzeltme çalışma sayfası -> cikti/seo/seo_onerileri.csv (Excel) + .md (taslak, siteye yazmaz)
 python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
 ```
 Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
@@ -150,3 +151,13 @@ https (yönlendirmeler dahil), sayfa başına 0,4 sn bekleme, hiçbir şeyi değ
 - **Düşük:** başlık/açıklama uzunluğu (başlık 30-65, açıklama 70-160 karakter), görselde alt metni eksik, karışık (http) içerik, ince içerik, Open Graph/lang/viewport eksikleri.
 - Zamanlayıcı kuralları: güvenlik bulgusu kullanıcıya gider (model yok); kırık bağlantı ve orta SEO sorunları `web-seo` ajanına TASLAK görev olarak önerilir. Denetim uzun sürdüğü için
   zamanlayıcıya bağlı değildir: elle ya da haftalık çalıştır.
+
+### SEO düzeltme çalışma sayfası (`seo_onerileri.py`)
+`site_xml.py` (ürün XML'i) ve `site_denetim.py` (denetim) çalıştırıldıktan sonra, bulguları **uygulanabilir satırlara** çevirir: `cikti/seo/seo_onerileri.csv` (Excel'de
+Türkçe karakterler doğru açılır) ve `.md` özeti. Siteye bir şey yazmaz; önerileri Softtr panelinde sen uygularsın. Kural tabanlıdır, metin uydurmaz:
+- **Yinelenen başlık/açıklama:** ürün adında/kısa tanımda ayırt edici bilgi (kalibre) eksikse sayfa adresinden ve SKU'dan okunur (`...-m-261-290` → "Kalibre M / 261-290") ve
+  önerilen ürün adına/açıklamaya eklenir; bulunamazsa satır "ayırt edici bilgi bulunamadı" notuyla işaretlenir.
+- **İçerik çelişkisi:** ürün adı "Pembe" iken açıklama "yeşil çizik zeytin" diyorsa (kopyala-yapıştır hatası) açıklama ÜRETİLMEZ, satır işaretlenir; elle yazılmalıdır.
+- **Uzun başlık/açıklama:** ürün adı bütçeye (soneksiz ~46 karakter) yaklaştırılır (" - ..." kuyruğu, "Kalibre", "Kova" düşer); açıklama ≤ 155 karakterde cümle/sözcük sınırında kesilir.
+  Hâlâ uzunsa kısaltma anlamı bozabileceği için "elle karar ver" notu düşer.
+- **H1 eksik** sayfalar için başlıktan sonek atılmış H1 önerisi; çoğu sayfada yinelenen şablon soneki ayrıca raporlanır (tek hamlede çok sayıda uzunluk bulgusunu azaltır).
