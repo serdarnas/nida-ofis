@@ -28,8 +28,22 @@ python baglayicilar/n11.py                  # son 14 gün sipariş paketleri + �
 python baglayicilar/n11.py --sema           # yalnız alan adları/tipler
 python baglayicilar/pazarama.py             # DOĞRULANMAMIŞ uçlar: önce --sema ile yanıt şeklini gör
 python baglayicilar/pazarama.py --sema
+python baglayicilar/ithal.py pttavm --sema  # PttAVM: panel raporunun (veri/ithal/pttavm/) yalnız sütun başlıkları + eşleşme
+python baglayicilar/ithal.py pttavm         # raporu içe aktar -> veri/pttavm/ (API yok: akilliesnaf, temu da aynı yolla)
 python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
 ```
 Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
 Gerekli `.env` anahtarları: Trendyol için `TRENDYOL_SATICI_ID`, `TRENDYOL_API_KEY`, `TRENDYOL_API_SECRET`; N11 için `N11_API_KEY`, `N11_API_SECRET` (panel: Hesabım > API Hesapları); Pazarama için `PAZARAMA_CLIENT_ID`, `PAZARAMA_CLIENT_SECRET`; Hepsiburada için `HEPSIBURADA_MERCHANT_ID` (UUID), `HEPSIBURADA_SERVIS_ANAHTARI`, `HEPSIBURADA_KULLANICI_ADI`.
 Bağlayıcı yalnız GET yapar; müşteri adı/adres/telefon dosyalara yazılmaz.
+
+## API'si olmayan/doğrulanamayan kanallar: panel raporu (PttAVM, Akıllı Esnaf, Temu)
+PttAVM'nin resmi API belgesine erişilemedi ve kaynaklar birbiriyle çelişiyor; uydurma uçlarla canlı hesaba
+istek atmak yerine panel raporunu okuruz (ağ yok, kimlik yok).
+1. Panelden sipariş ve ürün raporunu indir (CSV ya da XLSX); `veri/ithal/pttavm/siparisler.xlsx` ve `urunler.xlsx`
+   (ya da `.csv`) adıyla koy. Rapor tarihi ne kadar yeniyse veri o kadar günceldir.
+2. `python baglayicilar/ithal.py pttavm --sema`: sütun başlıklarını ve hangi alana eşlendiğini gösterir (hücre değeri yok).
+3. Sütun adları tanınmazsa kodu değil `veri/ithal/pttavm.eslesme.json` dosyasını düzenle:
+   `{"siparis": {"siparis_no": "Sipariş Kodu"}, "urun": {"stok": "Mevcut Stok"}}`
+4. `python baglayicilar/ithal.py pttavm` -> `veri/pttavm/{siparisler,urunler,ozet}.json` (şema diğer kanallarla aynı).
+Müşteri sütunları (ad, adres, telefon) eşlenmediği için hiç okunmaz. Sipariş raporunda satır başına bir kalem
+olması beklenir (aynı sipariş no tek siparişte toplanır).
