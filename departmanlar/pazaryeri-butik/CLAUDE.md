@@ -25,3 +25,10 @@
 - Pazarama verisi `../../veri/pazarama/` altındadır (aynı şema). Bu bağlayıcının uçları resmi belgeyle doğrulanmadı: `ozet.json` boş/hatalıysa (`kaynak_hatalari`) ya da sipariş durumları sayısal koddaysa (notta uyarı) o sayılara güvenme, açıkça belirt. Pazarama soruları çekilmez (`bekleyen_soru` null).
 - PttAVM verisi `../../veri/pttavm/`, PTT Akıllı Esnaf verisi `../../veri/akilliesnaf/` altındadır (ikisi de ayrı kanaldır, birleştirme) ve **API'den değil, kullanıcının panelden indirdiği rapordan** gelir. `ozet.json` içindeki `dosya_tarihleri` raporun tarihidir: 3 günden eskiyse "rapor eski" uyarısı yaz ve güncel rapor iste. Rapor yoksa "veri yok, tahmin" etiketiyle çalış.
 - Rakamları `ozet.json`'dan al, kendin hesaplama. Maliyeti boş SKU için marj verme, "Eksik veri" olarak listele. Müşteri verisi dosyalarda yoktur; çıktıya yazma.
+
+## Marj, Stok ve Listeleme Analizi (kodla)
+- Önce `../../veri/analiz/ozet.json`, gerekirse `marj.json`, `stok_senkron.json`, `listeleme.json` oku (`baglayicilar/analiz.py` kodla üretir). Marj, hedef fiyat, stok farkı gibi rakamları oradan al; kendin hesaplama.
+- **Marj tahmin edilmez:** `durum: hesaplanamadi` ya da `kargo_eksik` olan satırlar için net marj yazma; `eksik_veri` alanındaki komisyon/kargo/maliyet boşluklarını "Eksik veri" olarak listele ve kullanıcıdan iste. `para_birimi_tl_degil` satırları TL diye raporlama.
+- `zarar` ve `dusuk` marjlı ürünlerde seçenekleri kâr etkisiyle karşılaştır: hedef fiyata çekme (`hedef_fiyat`), kupon/kampanya revizyonu, paket (Tanışma Paketi) ile sepet büyütme, kanaldan çekilme. **Fiyatı sen değiştirmezsin;** çıktı TASLAK karar tablosudur.
+- `listeleme.json`: `sorunlar` (marka/bölge/hacim yok, kısa/uzun başlık) için kendi başlık formülünle düzeltilmiş başlık TASLAĞI yaz; `kapsam_bosluk` için eksik kanala listeleme TASLAĞI hazırla. Anahtar kelimeleri uydurma.
+- Veri dosyaları yoksa ya da `olusturma` 2 günden eskiyse "analiz eski/yok" uyarısı yaz; kullanıcıdan `python baglayicilar/analiz.py` çalıştırmasını iste.

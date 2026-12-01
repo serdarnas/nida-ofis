@@ -1,0 +1,14 @@
+{
+  "_not": "Kopyala: veri/analiz.example.json -> veri/analiz.json (gerçek varsayımların git'e girmez). Hiçbir değer TAHMİN EDİLMEZ: boş bırakılan komisyon/kargo için marj hesaplanmaz, 'Eksik veri' olarak raporlanır. Tutarlar TL ve KDV HARİÇ; komisyon oranı yüzde (18) ya da oran (0.18).",
+  "hedef_marj": 0.15,
+  "min_marj": 0.05,
+  "komisyon_orani": {},
+  "_komisyon_ornegi": {"trendyol": 18, "hepsiburada": 17, "n11": 15},
+  "kargo_tarifesi": {},
+  "_kargo_ornegi": {"trendyol": [[1, 45.0], [3, 60.0], [5, 75.0], [10, 110.0]]},
+  "reklam_payi": {},
+  "siparis_basi_tl": {},
+  "baslik": {"marka_anahtarlari": ["nida"], "bolge_anahtarlari": ["edremit"], "min_uzunluk": 30, "max_uzunluk": 120},
+  "hedef_kanallar": [],
+  "para_birimi": "TRY"
+}

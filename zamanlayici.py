@@ -211,6 +211,9 @@ def kurallari_degerlendir(ayar, simdi, veri_kok=None):
                 prompt=(f"{kanal} hakediş raporunda brüt-komisyon-kargo-hizmet=net tutmayan satırlar var. "
                         "../../veri/finans/hakedis.json içindeki kontrol alanını oku ve itiraz adayı satırlar için "
                         "TASLAK itiraz listesi yaz. Rakamları dosyadan al.")))
+    analiz = _json_oku(os.path.join(veri_kok or VERI_KOK, "analiz", "ozet.json"))
+    if analiz:
+        bulgular.extend(_analiz_bulgulari(analiz, veri_kok))
     for t in ayar.get("takvim") or []:
         try:
             gun = date.fromisoformat(t["tarih"])
@@ -224,6 +227,72 @@ def kurallari_degerlendir(ayar, simdi, veri_kok=None):
                 f"Hazırlık penceresi {hazir} gün.", ajan=t.get("ajan"), prompt=t.get("prompt"), kanal="takvim"))
     bulgular.sort(key=lambda b: (ONEM_SIRASI.get(b["onem"], 9), b["anahtar"]))
     return bulgular
+
+
+def _analiz_bulgulari(analiz, veri_kok):
+    """veri/analiz/ozet.json (analiz.py, kodla) -> bulgular: zararına satış, stok tutarsızlığı, listeleme, kapsam, eksik veri."""
+    out = []
+    zarar = {}
+    for s in analiz.get("zarar_edenler") or []:
+        zarar.setdefault(s["kanal"], []).append(s)
+    for kanal, liste in zarar.items():
+        skular = [f"{s['sku']} (net {s['net_marj_tl']} TL, hedef fiyat {s.get('hedef_fiyat')})" for s in liste]
+        out.append(_bulgu(
+            f"zarar:{kanal}:{_kisa_hash(sorted(s['sku'] for s in liste))}", "yuksek",
+            f"{kanal}: {len(liste)} üründe zararına satış", _liste(skular), ajan=KANAL_AJAN.get(kanal), kanal=kanal,
+            prompt=(f"{kanal} kanalında net marjı negatif ürünler var. ../../veri/analiz/ozet.json ve marj.json'u oku "
+                    f"(rakamlar kodla hesaplanmıştır, kendin hesaplama): {_liste(skular)}. Her ürün için: fiyatı hedef fiyata "
+                    "çekme, kampanya/kupon kurgusunu gözden geçirme, paket (Tanışma Paketi gibi) ile sepet büyütme ve kanaldan "
+                    "çekilme seçeneklerini kâr etkisiyle TASLAK olarak karşılaştır. Fiyatı değiştirmezsin; karar kullanıcıda. "
+                    "Eksik veri varsa listele, tahmin yürütme.")))
+    kritik = [b for b in (analiz.get("stok_bulgulari") or []) if b.get("onem") == "yuksek"]
+    if kritik:
+        out.append(_bulgu(
+            f"stok_tutarsiz:{_kisa_hash(sorted((b['sku'], b['kanal']) for b in kritik))}", "yuksek",
+            f"Stok: {len(kritik)} üründe kanal stoğu ana stoktan fazla (stoksuz satış riski)",
+            _liste([f"{b['sku']}@{b['kanal']} ({b['kanal_stok']}>{b['ana_stok']})" for b in kritik]),
+            ajan="tedarik-stok", kanal="stok",
+            prompt=("Kanal stokları ana stoktan fazla gösteriyor. ../../veri/analiz/stok_senkron.json ve ../../veri/urunler.csv'yi oku. "
+                    "Her SKU için stoğun kanallara nasıl dağıtılacağına dair TASLAK senkron planı yaz (kullanıcı panelden uygular). "
+                    "Rakamları dosyadan al.")))
+    lis = _json_oku(os.path.join(veri_kok or VERI_KOK, "analiz", "listeleme.json")) or {}
+    kanal_sorun = {}
+    for s in lis.get("sorunlar") or []:
+        yeni = [x for x in s["sorunlar"] if x not in ("onaysiz", "satista_degil")]   # onaysızlar ayrı kuralda
+        if yeni:
+            kanal_sorun.setdefault(s["kanal"], []).append(f"{s['sku']}: {','.join(yeni)}")
+    for kanal, liste in kanal_sorun.items():
+        out.append(_bulgu(
+            f"listeleme:{kanal}:{_kisa_hash(sorted(liste))}", "dusuk", f"{kanal}: {len(liste)} listelemede başlık/içerik eksiği",
+            _liste(liste), ajan=KANAL_AJAN.get(kanal), kanal=kanal,
+            prompt=(f"{kanal} kanalında başlık sorunları: {_liste(liste)}. ../../veri/analiz/listeleme.json ve kendi rehberindeki "
+                    "başlık formülünü kullanarak her ürün için düzeltilmiş BAŞLIK ve açıklama TASLAĞI yaz. Panelde değişiklik "
+                    "kullanıcıdadır; anahtar kelimeleri uydurma, rehberdekileri kullan.")))
+    bosluk = {}
+    for s in lis.get("kapsam_bosluk") or []:
+        for k in s["eksik_kanallar"]:
+            bosluk.setdefault(k, []).append(s["sku"])
+    for kanal, skular in bosluk.items():
+        out.append(_bulgu(
+            f"kapsam:{kanal}:{_kisa_hash(sorted(skular))}", "dusuk", f"{kanal}: {len(skular)} ürün bu kanalda listelenmemiş",
+            _liste(skular), ajan=KANAL_AJAN.get(kanal), kanal=kanal,
+            prompt=(f"Şu ürünler diğer kanallarda satışta ama {kanal} kanalında yok: {_liste(skular)}. "
+                    "../../veri/urunler.csv'den ürün bilgilerini oku ve kanal için LİSTELEME TASLAĞI (başlık, açıklama, "
+                    "öznitelikler) hazırla. Maliyeti boş ürünlerde fiyat önerme; yayın kullanıcıdadır.")))
+    ev = analiz.get("eksik_veri") or {}
+    parcalar = []
+    if ev.get("komisyon_bilinmeyen_kanallar"):
+        parcalar.append("komisyon oranı: " + ", ".join(ev["komisyon_bilinmeyen_kanallar"]))
+    if ev.get("kargo_tarifesi_eksik_kanallar"):
+        parcalar.append("kargo tarifesi: " + ", ".join(ev["kargo_tarifesi_eksik_kanallar"]))
+    if ev.get("maliyet_ya_da_kdv_eksik_sku"):
+        parcalar.append(f"maliyet/KDV (urunler.csv): {len(ev['maliyet_ya_da_kdv_eksik_sku'])} SKU")
+    if ev.get("ana_stok_bos_sku"):
+        parcalar.append(f"ana stok (urunler.csv): {len(ev['ana_stok_bos_sku'])} SKU")
+    if parcalar:
+        out.append(_bulgu(f"eksik_veri:{_kisa_hash(parcalar)}", "orta", "Marj/stok analizi için eksik veri",
+                          "; ".join(parcalar) + ". veri/analiz.json ve veri/urunler.csv doldurulmalı.", kanal="analiz"))
+    return out
 
 
 def gunluk_ozet_uret(ayar, simdi, bulgular, veri_kok=None):
@@ -316,6 +385,10 @@ class Zamanlayici:
         if "finans" not in kapali and any(self._girdi_yeni_mi(d, os.path.join(self.veri_kok, "finans", "ozet.json"),
                                                                ("hakedis", "ekstre")) for d in fin_girdiler):
             komutlar.append(("finans", [py, os.path.join(KOK, "baglayicilar", "finans.py")]))
+        # analiz (marj/stok/listeleme) en sona: kodla, ağsız; katalog ve en az bir kanal verisi varsa her çekimde yenilenir
+        if "analiz" not in kapali and os.path.isfile(os.path.join(self.veri_kok, "urunler.csv")) and any(
+                os.path.isfile(os.path.join(self.veri_kok, k, "urunler.json")) for k in KANALLAR):
+            komutlar.append(("analiz", [py, os.path.join(KOK, "baglayicilar", "analiz.py")]))
         return komutlar
 
     @staticmethod

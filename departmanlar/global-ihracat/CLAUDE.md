@@ -36,3 +36,10 @@
 - Temu verisi `../../veri/temu/` altındadır ve **API'den değil, kullanıcının Satıcı Merkezi'nden indirdiği rapordan** gelir. `ozet.json` içindeki `dosya_tarihleri` raporun tarihidir: 3 günden eskiyse "rapor eski" uyarısı yaz ve güncel rapor iste. Rapor yoksa "veri yok, tahmin" etiketiyle çalış.
 - **Para birimi doğrulanmamıştır** (`para_birimi_dogrulanmadi: true`): ciroyu ve fiyatları TL diye raporlama, TL marjı hesaplamadan önce kullanıcıya para birimini sor.
 - Soru ve ödeme/hakediş verisi yoktur.
+
+## Marj, Stok ve Listeleme Analizi (kodla)
+- Önce `../../veri/analiz/ozet.json`, gerekirse `marj.json`, `stok_senkron.json`, `listeleme.json` oku (`baglayicilar/analiz.py` kodla üretir). Marj, hedef fiyat, stok farkı gibi rakamları oradan al; kendin hesaplama.
+- **Marj tahmin edilmez:** `durum: hesaplanamadi` ya da `kargo_eksik` olan satırlar için net marj yazma; `eksik_veri` alanındaki komisyon/kargo/maliyet boşluklarını "Eksik veri" olarak listele ve kullanıcıdan iste. `para_birimi_tl_degil` satırları TL diye raporlama.
+- `zarar` ve `dusuk` marjlı ürünlerde seçenekleri kâr etkisiyle karşılaştır: hedef fiyata çekme (`hedef_fiyat`), kupon/kampanya revizyonu, paket (Tanışma Paketi) ile sepet büyütme, kanaldan çekilme. **Fiyatı sen değiştirmezsin;** çıktı TASLAK karar tablosudur.
+- `listeleme.json`: `sorunlar` (marka/bölge/hacim yok, kısa/uzun başlık) için kendi başlık formülünle düzeltilmiş başlık TASLAĞI yaz; `kapsam_bosluk` için eksik kanala listeleme TASLAĞI hazırla. Anahtar kelimeleri uydurma.
+- Veri dosyaları yoksa ya da `olusturma` 2 günden eskiyse "analiz eski/yok" uyarısı yaz; kullanıcıdan `python baglayicilar/analiz.py` çalıştırmasını iste.

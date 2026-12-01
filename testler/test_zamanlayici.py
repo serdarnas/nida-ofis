@@ -68,6 +68,37 @@ class KuralTesti(unittest.TestCase):
         sirali = z.kurallari_degerlendir(ayar(), SIMDI, self.kok)
         self.assertEqual(sirali[0]["onem"], "yuksek")
 
+    def test_analiz_bulgulari(self):
+        self.yaz("analiz/ozet.json", {
+            "zarar_edenler": [{"sku": "NZ-YAG-EH-1L", "kanal": "trendyol", "net_marj_tl": -11.3, "hedef_fiyat": 170.8},
+                              {"sku": "NZ-YAG-EH-5L", "kanal": "hepsiburada", "net_marj_tl": -3.0, "hedef_fiyat": 400.0}],
+            "stok_bulgulari": [{"sku": "A", "kanal": "n11", "tur": "kanal_stogu_ana_stoktan_fazla", "ana_stok": 5,
+                                "kanal_stok": 9, "onem": "yuksek"},
+                               {"sku": "B", "kanal": "n11", "tur": "kanalda_tukenmis_ana_stok_var", "ana_stok": 5,
+                                "kanal_stok": 0, "onem": "orta"}],
+            "eksik_veri": {"komisyon_bilinmeyen_kanallar": ["n11"], "kargo_tarifesi_eksik_kanallar": [],
+                           "maliyet_ya_da_kdv_eksik_sku": ["X"], "ana_stok_bos_sku": []}})
+        self.yaz("analiz/listeleme.json", {
+            "sorunlar": [{"sku": "S1", "kanal": "trendyol", "sorunlar": ["marka_yok", "baslik_kisa"]},
+                         {"sku": "S2", "kanal": "trendyol", "sorunlar": ["onaysiz"]}],
+            "kapsam_bosluk": [{"sku": "S1", "eksik_kanallar": ["n11", "amazon"]}]})
+        b = {x["anahtar"].split(":")[0] + ":" + x["anahtar"].split(":")[1]: x
+             for x in z.kurallari_degerlendir(ayar(), SIMDI, self.kok) if ":" in x["anahtar"]}
+        self.assertEqual(b["zarar:trendyol"]["ajan"], "pazaryeri-tr")
+        self.assertEqual(b["zarar:hepsiburada"]["ajan"], "pazaryeri-tr")
+        self.assertIn("170.8", b["zarar:trendyol"]["prompt"])
+        self.assertIn("Fiyatı değiştirmezsin", b["zarar:trendyol"]["prompt"])
+        st = [x for x in z.kurallari_degerlendir(ayar(), SIMDI, self.kok) if x["anahtar"].startswith("stok_tutarsiz")]
+        self.assertEqual(len(st), 1)                                  # yalnız "yuksek" olan
+        self.assertEqual(st[0]["ajan"], "tedarik-stok")
+        self.assertEqual(b["listeleme:trendyol"]["ajan"], "pazaryeri-tr")
+        self.assertNotIn("onaysiz", b["listeleme:trendyol"]["ayrinti"])   # onaysızlar ayrı kuralda
+        self.assertEqual(b["kapsam:n11"]["ajan"], "pazaryeri-butik")
+        self.assertEqual(b["kapsam:amazon"]["ajan"], "global-ihracat")
+        ev = [x for x in z.kurallari_degerlendir(ayar(), SIMDI, self.kok) if x["anahtar"].startswith("eksik_veri")]
+        self.assertEqual((len(ev), ev[0]["ajan"]), (1, None))          # eksik veri: kullanıcıya bildirilir, model yok
+        self.assertIn("komisyon oranı: n11", ev[0]["ayrinti"])
+
     def test_dosya_yok_hatasi_gurultu_uretmez(self):
         self.ozet("pttavm", kaynak_hatalari={"siparis": "dosya yok: veri/ithal/pttavm/siparisler.csv veya .xlsx"})
         self.assertEqual(z.kurallari_degerlendir(ayar(), SIMDI, self.kok), [])
@@ -256,6 +287,17 @@ class ZamanlayiciTesti(unittest.TestCase):
         os.utime(cikti, (time.time() + 60, time.time() + 60))     # çıktı rapordan yeni: yeniden içe aktarma yok
         self.assertNotIn("pttavm", dict(self.zm.cekim_komutlari(self.ayarlar)))
         self.assertNotIn("ozon", dict(self.zm.cekim_komutlari(ayar(cekim={"kapali_kanallar": ["ozon"]}))))
+
+    def test_analiz_katalog_ve_kanal_verisi_varsa_son_adim_olarak_calisir(self):
+        self.assertNotIn("analiz", dict(self.zm.cekim_komutlari(self.ayarlar)))        # katalog yok
+        with open(os.path.join(self.kok, "urunler.csv"), "w", encoding="utf-8") as f:
+            f.write("sku\nA\n")
+        self.assertNotIn("analiz", dict(self.zm.cekim_komutlari(self.ayarlar)))        # kanal urunler.json yok
+        with open(os.path.join(self.kok, "trendyol", "urunler.json"), "w", encoding="utf-8") as f:
+            f.write("[]")
+        komutlar = self.zm.cekim_komutlari(self.ayarlar)
+        self.assertEqual(komutlar[-1][0], "analiz")                                    # en sonda
+        self.assertNotIn("analiz", dict(self.zm.cekim_komutlari(ayar(cekim={"kapali_kanallar": ["analiz"]}))))
 
     def test_basarisiz_cekim_olay_yazar_ve_sunucu_dusmez(self):
         self.zm.calistir = lambda komut, t: (1, "kimlik reddedildi")

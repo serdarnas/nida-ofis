@@ -38,6 +38,8 @@ python baglayicilar/ozon.py                  # Ozon Seller API (FBS): önce --se
 python baglayicilar/ozon.py --sema
 python baglayicilar/finans.py              # hakediş raporları + banka ekstresi -> veri/finans/{hakedis,mutabakat,ozet}.json
 python baglayicilar/finans.py --sema       # yalnız sütun başlıkları ve eşleşme (değer yok)
+python baglayicilar/analiz.py              # marj + stok senkronu + listeleme/kapsam (kodla, ağsız) -> veri/analiz/
+python baglayicilar/analiz.py --sema       # kanal başına ürün sayısı ve katalog eşleşmesi (değer yok)
 python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
 ```
 Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
@@ -85,3 +87,21 @@ Satış bağlayıcılarından ayrı, dosya tabanlı bir mutabakat katmanıdır (
   bankada eşleşmeyen girişler).
 - Gizlilik: hesap sahibi, IBAN, hesap no sütunları okunmaz; açıklamalarda IBAN/10+ haneli sayılar `***` olur; yalnız
   para GİRİŞLERİ saklanır. Bu bir kontrol aracıdır: ödeme ya da itiraz kararı kullanıcıdadır.
+
+## Satış analizi (`analiz.py`, Faz 3)
+Kanal bağlayıcılarının çıktısını ana katalogla (`veri/urunler.csv`) birleştirir; hesapları kodla yapar, ajan yorumlar.
+- **Marj:** KDV-dahil satış fiyatından KDV-hariç net satışı, maliyeti (`birim_maliyet_tl`), ambalajı, komisyonu, kargoyu,
+  reklam payını ve sipariş başı gideri düşer; net marj TL/oranı ve `hedef_marj`a ulaşan en düşük fiyatı (`hedef_fiyat`) verir.
+  Formül `baglayicilar/analiz.py` başında. **Hiçbir şey tahmin edilmez:** komisyon, kargo tarifesi, maliyet ya da KDV
+  bilinmiyorsa o satırın marjı hesaplanmaz ve "eksik veri" olarak listelenir.
+- **Varsayımlar:** `cp veri/analiz.example.json veri/analiz.json`; `komisyon_orani` (kanal başına, yüzde), `kargo_tarifesi`
+  (kanal başına `[[desi_max, TL], ...]`, KDV hariç), `reklam_payi`, `siparis_basi_tl`, `hedef_marj`, `min_marj`. Komisyon
+  sırası: kanalın ürün verisi > sipariş satırı ortalaması > `analiz.json`.
+- **Stok senkronu:** kanal stoğu ana stoktan fazla (stoksuz satış riski), ana stok min altında ama kanalda satışta,
+  ana stokta var kanalda 0 (kayıp satış). Ana stok `urunler.csv` `stok_adet`/`min_stok`.
+- **Listeleme/kapsam:** başlıkta marka/bölge/hacim yok, başlık kısa/uzun, onaysız; SKU hangi kanalda yok; katalogda olmayan kanal ürünleri.
+- Eşleştirme: kanal `sku` = katalog `sku`, ya da katalogdaki `<kanal>_kodu`, ya da `barkod`.
+- Çıktı `veri/analiz/`: `ozet.json` (ajanın ilk okuyacağı), `marj.json`, `stok_senkron.json`, `listeleme.json`.
+- Zamanlayıcı açıksa her çekimin sonunda otomatik yenilenir ve bulgular (zararına satış, stok tutarsızlığı, listeleme,
+  kapsam, eksik veri) kural motoruna girer.
+- Kapsam dışı (henüz yok): reklam (ACOS/ROAS) optimizasyonu, çünkü reklam raporlarının biçimi doğrulanamadı.

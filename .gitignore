@@ -16,6 +16,7 @@ port
 
 # gerçek maliyet/stok verisi ve pazaryeri çekimleri (şablon: veri/urunler.csv, veri/README.md)
 veri/*.local.csv
+veri/analiz.json
 veri/*/
 
 # sırlar
