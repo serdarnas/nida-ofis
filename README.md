@@ -233,6 +233,18 @@ ajan (`linkedin-b2b`, `iletisim-destek`) yalnız teklif mailini yazar. Teklifi g
 - **Güvenlik:** API anahtarı, parola, IBAN gibi DEĞERLER okunmaz ve döndürülmez; ortam değişkenleri için yalnız "dolu/boş" bilgisi verilir (testle doğrulanır). Bir bölümün dosyası bozuksa
   yalnız o bölüm "okunamadı" der, panel çalışmaya devam eder. Sunucu ağa açıksa (`OFIS_HOST=0.0.0.0`) parola korumasıyla birlikte aynı şekilde korunur.
 
+## Kurulum sayfası (`kurulum.py`, `on-yuz/kurulum.html`)
+`http://127.0.0.1:8796/kurulum.html` (durum panelindeki kurulum maddelerinden "Aç →" bağlantısı da buraya götürür): CSV/JSON'u elle düzenlemek yerine formdan girersin.
+- **Ürünler:** `veri/urunler.local.csv` tablosu: birim maliyet, ambalaj maliyeti, desi, ana stok, min stok, KDV (ve hacim/ambalaj türü). Arama kutusu, boş maliyetler vurgulu,
+  canlı "x/53 maliyet dolu" sayacı; yalnız değiştirdiğin satırlar yazılır. **SKU ekleyip silemez, barkod/kanal kodu/site fiyatı gibi diğer sütunlara dokunmaz.**
+  Dosya yoksa önce `python baglayicilar/site_xml.py --katalog`.
+- **Marj varsayımları** (`veri/analiz.json`): hedef/alt sınır marj, fiyat farkı eşiği; kanal başına komisyon %, reklam payı %, sipariş başı gider, kargo tarifesi (satır başına `desi:TL`).
+- **B2B teklif politikası** (`veri/teklif.json`): hedef/alt sınır marj (zorunlu), adet kademeleri (`adet:iskonto%`), nakliye tarifesi, elle fiyat listesi, geçerlilik, teslim/ödeme/dipnot, şirket bilgileri.
+- **Güvenlik ve veri koruma:** her kayıttan önce eski dosya `veri/yedek/` altına zaman damgasıyla kopyalanır; yazım atomiktir; **hatalı istek hiçbir şey yazmaz** (sayılar,
+  aralıklar, kanal adları, tarife sırası doğrulanır; "60,50" ve "60.50" kabul edilir); boş değer "bilinmiyor" demektir (tahmin yok, hesap yapılmaz). Ödeme/dipnot gibi metinlerde
+  IBAN/hesap numarası benzeri içerik reddedilir; teklif politikası yazılmadan önce `teklif.py`'nin kendi doğrulamasından geçer. Sunucu ağa açıksa parola korumasıyla birlikte korunur.
+- API: `GET/POST /api/kurulum/katalog|analiz|teklif` (hatalı girdi `422`, katalog yoksa `409`).
+
 ## Güvenlik notları
 - **Yalnız `127.0.0.1`.** `Host` ve `Origin` başlıkları yalnız localhost/127.0.0.1 kabul edilir (DNS rebinding ve
   başka sitelerden istek atılmasına karşı). Sunucuyu `0.0.0.0`'a açma, ağa yayınlama.

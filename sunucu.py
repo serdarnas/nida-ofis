@@ -26,6 +26,7 @@ import zamanlayici  # noqa: E402
 import oneriler  # noqa: E402
 import teklif  # noqa: E402
 import panel  # noqa: E402
+import kurulum  # noqa: E402
 from baglayicilar import temel as baglayici_temel  # noqa: E402
 
 HOST = os.environ.get("OFIS_HOST", "127.0.0.1")
@@ -520,6 +521,12 @@ class Isleyici(SimpleHTTPRequestHandler):
             return self._json(200, token_sayac.api_yaniti())
         if yol.path == "/api/hafiza":
             return self._json(200, hafiza_yaniti())
+        if yol.path in ("/api/kurulum/katalog", "/api/kurulum/analiz", "/api/kurulum/teklif"):
+            try:
+                oku = {"katalog": lambda: {"satirlar": kurulum.katalog_listele()}, "analiz": kurulum.analiz_oku, "teklif": kurulum.teklif_oku}
+                return self._json(200, oku[yol.path.rsplit("/", 1)[-1]]())
+            except kurulum.KurulumHatasi as e:
+                return self._json(409, {"hata": str(e)})
         if yol.path == "/api/panel":
             return self._json(200, panel.durum())
         if yol.path == "/api/teklif/katalog":
@@ -590,6 +597,13 @@ class Isleyici(SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(ses_bayt)
                 return
+            if yol in ("/api/kurulum/katalog", "/api/kurulum/analiz", "/api/kurulum/teklif"):
+                try:
+                    if yol.endswith("/katalog"):
+                        return self._json(200, kurulum.katalog_guncelle(veri.get("satirlar")))
+                    return self._json(200, (kurulum.analiz_yaz if yol.endswith("/analiz") else kurulum.teklif_yaz)(veri))
+                except kurulum.KurulumHatasi as e:
+                    raise IstekHatasi(422, str(e))
             if yol == "/api/teklif":
                 try:
                     t = teklif.olustur(veri)

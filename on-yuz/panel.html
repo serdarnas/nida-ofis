@@ -33,7 +33,7 @@
 <body>
 <header>
   <h1>Durum Paneli <span class="sol" id="zaman" style="color:#dfe6cc"></span></h1>
-  <a href="/kararlar.html">Karar defteri</a><a href="/teklif.html">B2B teklif</a><a href="/">← Ofis</a><button id="yenile">Yenile</button>
+  <a href="/kurulum.html">Kurulum</a><a href="/kararlar.html">Karar defteri</a><a href="/teklif.html">B2B teklif</a><a href="/">← Ofis</a><button id="yenile">Yenile</button>
 </header>
 <main id="kok"><section class="genis"><span class="sol">yükleniyor…</span></section></main>
 <script>
@@ -53,7 +53,7 @@ function kurulum(k) {
   const ul = el('ul', 'liste');
   k.maddeler.forEach(m => {
     const li = el('li'); li.append(el('span', 'tik ' + (m.tamam ? 'ok' : 'bos'), m.tamam ? '✓' : '○'), document.createTextNode(m.ad + ' — ' + m.ayrinti));
-    if (!m.tamam) { const a = el('div', 'adim'); a.append(document.createTextNode('Yapılacak: ' + m.adim)); li.append(a); }
+    if (!m.tamam) { const a = el('div', 'adim'); a.append(document.createTextNode('Yapılacak: ' + m.adim + ' ')); if (m.baglanti) { const l = el('a', null, 'Aç →'); l.href = m.baglanti; a.append(l); } li.append(a); }
     ul.append(li);
   });
   s.append(ul); return s;

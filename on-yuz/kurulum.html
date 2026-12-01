@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurulum · Ajan Ofisi</title>
+<style>
+  :root { --yesil:#4a5d23; --yesil-a:#eef2e4; --gri:#5b5f55; --cizgi:#d9dccf; --zemin:#f7f7f2; --kirmizi:#a33a2b; --turuncu:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:#23261f; background:var(--zemin); }
+  header { background:var(--yesil); color:#fff; padding:14px 20px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:19px; flex:1; } header a { color:#fff; border:1px solid rgba(255,255,255,.55); border-radius:6px; padding:6px 12px; text-decoration:none; }
+  main { max-width:1180px; margin:0 auto; padding:18px 16px 70px; }
+  .not-kutusu { background:var(--yesil-a); border:1px solid var(--cizgi); border-radius:8px; padding:10px 14px; color:var(--gri); font-size:13.5px; margin-bottom:14px; }
+  nav { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; } nav button { border:1px solid var(--cizgi); background:#fff; border-radius:20px; padding:6px 16px; font:inherit; cursor:pointer; color:var(--gri); }
+  nav button.aktif { background:var(--yesil); color:#fff; border-color:var(--yesil); }
+  .kutu { background:#fff; border:1px solid var(--cizgi); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  label { display:block; font-size:13px; color:var(--gri); margin:8px 0 2px; }
+  input, textarea, select { font:inherit; border:1px solid var(--cizgi); border-radius:6px; padding:6px 8px; background:#fff; width:100%; }
+  textarea { min-height:72px; font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  .izgara { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px 14px; }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; } th, td { border-bottom:1px solid #eceee4; padding:4px 6px; text-align:left; vertical-align:middle; }
+  th { position:sticky; top:0; background:#f1f3e8; z-index:1; } td input { width:92px; padding:4px 6px; } td.ad { min-width:240px; } td.k { color:var(--gri); font-size:12.5px; }
+  tr.bos td.mal input { background:#fff6e0; border-color:#e8c97a; } tr.degisti td { background:#f3f8e8; }
+  .eylem { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; position:sticky; bottom:0; background:rgba(247,247,242,.95); padding:10px 0; }
+  button.ana { background:var(--yesil); color:#fff; border:1px solid var(--yesil); border-radius:6px; padding:8px 18px; font:inherit; cursor:pointer; }
+  .sol { color:var(--gri); font-size:13px; } .hata { background:#fbe9e5; border:1px solid #e1b8b1; color:var(--kirmizi); border-radius:8px; padding:8px 12px; margin:8px 0; white-space:pre-wrap; }
+  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#23261f; color:#fff; padding:9px 16px; border-radius:8px; display:none; z-index:5; }
+  .tablo-kap { overflow:auto; max-height:68vh; border:1px solid var(--cizgi); border-radius:8px; }
+</style>
+</head>
+<body>
+<header><h1>Kurulum</h1><a href="/panel.html">Durum paneli</a><a href="/">← Ofis</a></header>
+<main>
+  <div class="not-kutusu">Burada girdiğin değerler <code>veri/urunler.local.csv</code>, <code>veri/analiz.json</code> ve <code>veri/teklif.json</code> dosyalarına yazılır (git'e girmez).
+    Her kayıttan önce eski dosya <code>veri/yedek/</code> altına kopyalanır. <b>Boş bırakılan değer "bilinmiyor" demektir</b>: sistem tahmin etmez, o ürün/kanal için hesap yapmaz ve eksik veri olarak raporlar.</div>
+  <nav id="sekmeler"></nav>
+  <div id="hata"></div>
+  <div id="icerik"></div>
+</main>
+<div id="toast"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (t, c, m) => { const e = document.createElement(t); if (c) e.className = c; if (m != null) e.textContent = m; return e; };
+const SEKMELER = [['katalog', 'Ürünler (maliyet ve stok)'], ['analiz', 'Marj varsayımları'], ['teklif', 'B2B teklif politikası']];
+let aktif = 'katalog';
+function bildir(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(bildir.z); bildir.z = setTimeout(() => t.style.display = 'none', 3500); }
+async function api(yol, govde) {
+  const r = await fetch(yol, govde ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) } : { cache: 'no-store' });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || ('HTTP ' + r.status)); return j;
+}
+const hataGoster = m => $('hata').replaceChildren(...(m ? [el('div', 'hata', m)] : []));
+const yuzde = o => o == null || o === '' ? '' : String(Math.round(Number(o) * 10000) / 100).replace('.', ',');
+const oran = y => { const s = String(y ?? '').trim().replace(',', '.'); return s === '' ? '' : Number(s) / 100; };
+function alan(etiket, deger, ipucu, tur) { const d = el('div'); const l = el('label', null, etiket); const i = el(tur === 'metin' ? 'textarea' : 'input'); i.value = deger ?? ''; if (ipucu) i.placeholder = ipucu; d.append(l, i); d.girdi = i; return d; }
+function satirlar(metin, ad) {   // "a:b" satırları
+  return String(metin || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => { const p = s.split(':'); if (p.length !== 2) throw new Error(ad + ': satır "sayı:sayı" biçiminde olmalı → ' + s); return [p[0].trim(), p[1].trim()]; });
+}
+function menu() { const n = $('sekmeler'); n.replaceChildren(...SEKMELER.map(([k, a]) => { const b = el('button', k === aktif ? 'aktif' : '', a); b.onclick = () => { aktif = k; hataGoster(''); goster(); }; return b; })); }
+
+/* ---- ürünler ---- */
+const KOLONLAR = [['birim_maliyet_tl', 'Maliyet (TL, KDV hariç)', 'mal'], ['ambalaj_maliyet_tl', 'Ambalaj (TL)'], ['desi', 'Desi'], ['stok_adet', 'Ana stok'], ['min_stok', 'Min stok'], ['kdv_orani', 'KDV %']];
+async function katalog() {
+  const kok = $('icerik'); kok.replaceChildren(el('div', 'sol', 'yükleniyor…'));
+  let satirlarVeri; try { satirlarVeri = (await api('/api/kurulum/katalog')).satirlar; } catch (e) { kok.replaceChildren(); hataGoster(e.message); return; }
+  const kutu = el('div', 'kutu'); const ust = el('div', 'eylem'); ust.style.position = 'static';
+  const ara = el('input'); ara.placeholder = 'SKU ya da ürün adında ara…'; ara.style.maxWidth = '320px';
+  const say = el('span', 'sol'); ust.append(ara, say); kutu.append(ust);
+  const kap = el('div', 'tablo-kap'); const t = el('table'); const h = el('tr'); h.append(el('th', null, 'Ürün'), el('th', null, 'Site fiyatı'), ...KOLONLAR.map(k => el('th', null, k[1]))); t.append(h);
+  const girdiler = []; // {sku, alan, girdi, ilk}
+  satirlarVeri.forEach(s => {
+    const r = el('tr'); const ad = el('td', 'ad'); ad.append(document.createTextNode(s.urun_adi || s.sku), el('div', 'k', s.sku)); r.append(ad, el('td', 'k', s.site_fiyat_tl || '—'));
+    KOLONLAR.forEach(([a, , sinif]) => { const td = el('td', sinif || ''); const i = el('input'); i.value = s[a] || ''; i.inputMode = 'decimal'; td.append(i); r.append(td); girdiler.push({ sku: s.sku, alan: a, girdi: i, ilk: s[a] || '', satir: r }); i.oninput = guncelle; });
+    r.dataset.ara = (s.sku + ' ' + (s.urun_adi || '')).toLowerCase(); t.append(r);
+  });
+  function guncelle() {
+    let degisen = 0, dolu = 0; const satirDegisen = new Map();
+    girdiler.forEach(g => { if (g.girdi.value.trim() !== g.ilk) satirDegisen.set(g.satir, true); });
+    [...t.rows].slice(1).forEach(r => { r.classList.toggle('degisti', satirDegisen.has(r)); });
+    degisen = girdiler.filter(g => g.girdi.value.trim() !== g.ilk).length;
+    const malGirdi = girdiler.filter(g => g.alan === 'birim_maliyet_tl'); dolu = malGirdi.filter(g => g.girdi.value.trim() !== '').length;
+    malGirdi.forEach(g => g.satir.classList.toggle('bos', g.girdi.value.trim() === ''));
+    say.textContent = dolu + '/' + malGirdi.length + ' ürünün maliyeti dolu · kaydedilmemiş değişiklik: ' + degisen + ' hücre';
+    return degisen;
+  }
+  ara.oninput = () => { const q = ara.value.toLowerCase(); [...t.rows].slice(1).forEach(r => r.style.display = !q || r.dataset.ara.includes(q) ? '' : 'none'); };
+  kap.append(t); kutu.append(kap);
+  const ey = el('div', 'eylem'); const kaydet = el('button', 'ana', 'Kaydet'); ey.append(kaydet, el('span', 'sol', 'Yalnız değiştirdiğin satırlar yazılır. Ondalık için virgül ya da nokta.'));
+  kaydet.onclick = async () => {
+    const ds = new Map(); girdiler.forEach(g => { if (g.girdi.value.trim() !== g.ilk) { const o = ds.get(g.sku) || { sku: g.sku }; o[g.alan] = g.girdi.value.trim(); ds.set(g.sku, o); } });
+    if (!ds.size) { bildir('Değişiklik yok.'); return; }
+    try { const s = await api('/api/kurulum/katalog', { satirlar: [...ds.values()] }); hataGoster(''); bildir(s.guncellenen_satir + ' satır güncellendi (' + s.guncellenen_hucre + ' hücre). Eski dosya yedeklendi.'); katalog(); }
+    catch (e) { hataGoster(e.message); }
+  };
+  kutu.append(ey); kok.replaceChildren(kutu); guncelle();
+}
+
+/* ---- marj varsayımları ---- */
+async function analiz() {
+  const kok = $('icerik'); let a; try { a = await api('/api/kurulum/analiz'); } catch (e) { hataGoster(e.message); return; }
+  const kutu = el('div', 'kutu'); const g = el('div', 'izgara');
+  const hedef = alan('Hedef net marj (%)', yuzde(a.hedef_marj)), asgari = alan('Alt sınır (düşük marj) (%)', yuzde(a.min_marj)), esik = alan('Kanallar arası fiyat farkı eşiği (%)', yuzde(a.fiyat_fark_esigi));
+  g.append(hedef, asgari, esik); kutu.append(g);
+  kutu.append(el('h3', null, 'Kanal varsayımları'), el('div', 'sol', 'Komisyon, kanalın KDV dahil satış fiyatı üzerinden kesilen oran (%). Kargo tarifesi: her satır "desi üst sınırı:TL" (KDV hariç), örn. 1:45. Boş bırakılan kanal için marj hesaplanmaz.'));
+  const kap = el('div', 'tablo-kap'); const t = el('table'); const h = el('tr'); ['Kanal', 'Komisyon %', 'Reklam payı %', 'Sipariş başı TL', 'Kargo tarifesi'].forEach(x => h.append(el('th', null, x))); t.append(h);
+  const girdi = {};
+  a.kanallar.forEach(k => {
+    const r = el('tr'); r.append(el('td', null, k));
+    const mk = (v) => { const i = el('input'); i.value = v == null ? '' : String(v).replace('.', ','); i.inputMode = 'decimal'; const td = el('td'); td.append(i); r.append(td); return i; };
+    const tf = el('textarea'); tf.style.minHeight = '54px'; tf.style.width = '150px'; tf.value = (a.kargo_tarifesi[k] || []).map(x => x[0] + ':' + x[1]).join('\n'); const td = el('td'); td.append(tf);
+    girdi[k] = { komisyon: mk(a.komisyon_orani[k]), reklam: mk(a.reklam_payi[k]), sip: mk(a.siparis_basi_tl[k]), tarife: tf }; r.append(td); t.append(r);
+  });
+  kap.append(t); kutu.append(kap);
+  const ey = el('div', 'eylem'); const kaydet = el('button', 'ana', 'Kaydet'); ey.append(kaydet); kutu.append(ey);
+  kaydet.onclick = async () => {
+    try {
+      const gov = { hedef_marj: oran(hedef.girdi.value), min_marj: oran(asgari.girdi.value), fiyat_fark_esigi: oran(esik.girdi.value), komisyon_orani: {}, reklam_payi: {}, siparis_basi_tl: {}, kargo_tarifesi: {} };
+      Object.entries(girdi).forEach(([k, x]) => { if (x.komisyon.value.trim()) gov.komisyon_orani[k] = x.komisyon.value; if (x.reklam.value.trim()) gov.reklam_payi[k] = x.reklam.value; if (x.sip.value.trim()) gov.siparis_basi_tl[k] = x.sip.value; const tf = satirlar(x.tarife.value, k + ' kargo'); if (tf.length) gov.kargo_tarifesi[k] = tf; });
+      await api('/api/kurulum/analiz', gov); hataGoster(''); bildir('Marj varsayımları kaydedildi. Eski dosya yedeklendi.'); analiz();
+    } catch (e) { hataGoster(e.message); }
+  };
+  kok.replaceChildren(kutu);
+}
+
+/* ---- B2B politikası ---- */
+async function teklifAyar() {
+  const kok = $('icerik'); let a; try { a = await api('/api/kurulum/teklif'); } catch (e) { hataGoster(e.message); return; }
+  const kutu = el('div', 'kutu'); const g = el('div', 'izgara'); const k = a.kargo || {}, s = a.sirket || {};
+  const f = {
+    hedef: alan('Hedef B2B marjı (%) *', yuzde(a.hedef_marj_b2b)), asgari: alan('Alt sınır marj (%) *', yuzde(a.min_marj_b2b)), gun: alan('Teklif geçerlilik (gün)', a.gecerlilik_gun),
+    kdv: alan('Nakliye KDV (%)', k.kdv_orani ?? 20), esik: alan('Ücretsiz nakliye eşiği (TL)', k.ucretsiz_esik_tl ?? ''),
+  };
+  Object.values(f).forEach(x => g.append(x)); kutu.append(g);
+  const kad = alan('Kademeler: her satır "min adet:iskonto %" (örn. 12:3)', (a.kademeler || []).map(x => x.min_adet + ':' + yuzde(x.iskonto || 0)).join('\n'), '', 'metin');
+  const kt = alan('Nakliye tarifesi: her satır "desi üst sınırı:TL" (KDV hariç; boşsa teklifte "ayrıca bildirilir")', (k.tarife || []).map(x => x[0] + ':' + x[1]).join('\n'), '', 'metin');
+  const fl = alan('Elle fiyat listesi: her satır "SKU:fiyat" (KDV hariç; boşsa fiyat maliyetten hesaplanır)', Object.entries(a.fiyat_listesi || {}).map(([x, y]) => x + ':' + y).join('\n'), '', 'metin');
+  const kg = el('div', 'izgara'); kg.append(kad, kt, fl); kutu.append(kg);
+  const m = { aciklama: alan('Nakliye açıklaması', k.aciklama || ''), teslim: alan('Teslimat koşulu', a.teslim), odeme: alan('Ödeme koşulu (IBAN yazma)', a.odeme), dipnot: alan('Dipnot', a.dipnot),
+    unvan: alan('Şirket unvanı', s.unvan), marka: alan('Marka', s.marka), eposta: alan('E-posta', s.eposta), telefon: alan('Telefon', s.telefon), web: alan('Web', s.web) };
+  const gm = el('div', 'izgara'); Object.values(m).forEach(x => gm.append(x)); kutu.append(gm);
+  const ey = el('div', 'eylem'); const kaydet = el('button', 'ana', 'Kaydet'); ey.append(kaydet, el('span', 'sol', '* zorunlu: hedef ve alt sınır marj tahmin edilmez.')); kutu.append(ey);
+  kaydet.onclick = async () => {
+    try {
+      const fiyat = {}; satirlar(fl.girdi.value, 'fiyat listesi').forEach(([x, y]) => fiyat[x] = y);
+      const gov = { hedef_marj_b2b: oran(f.hedef.girdi.value), min_marj_b2b: oran(f.asgari.girdi.value), gecerlilik_gun: f.gun.girdi.value,
+        kademeler: satirlar(kad.girdi.value, 'kademe').map(([x, y]) => ({ min_adet: x, iskonto: oran(y) })), fiyat_listesi: fiyat,
+        kargo: { kdv_orani: f.kdv.girdi.value, ucretsiz_esik_tl: f.esik.girdi.value, tarife: satirlar(kt.girdi.value, 'nakliye tarifesi'), aciklama: m.aciklama.girdi.value },
+        teslim: m.teslim.girdi.value, odeme: m.odeme.girdi.value, dipnot: m.dipnot.girdi.value, sirket: { unvan: m.unvan.girdi.value, marka: m.marka.girdi.value, eposta: m.eposta.girdi.value, telefon: m.telefon.girdi.value, web: m.web.girdi.value } };
+      await api('/api/kurulum/teklif', gov); hataGoster(''); bildir('B2B politikası kaydedildi. Eski dosya yedeklendi.'); teklifAyar();
+    } catch (e) { hataGoster(e.message); }
+  };
+  kok.replaceChildren(kutu);
+}
+function goster() { menu(); ({ katalog, analiz, teklif: teklifAyar })[aktif](); }
+const hedefSekme = location.hash.replace('#', ''); if (['katalog', 'analiz', 'teklif'].includes(hedefSekme)) aktif = hedefSekme;
+goster();
+</script>
+</body>
+</html>

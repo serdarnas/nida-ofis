@@ -71,18 +71,18 @@ def kurulum(kok, ortam, simdi):
                     "adim": "`python baglayicilar/site_xml.py --katalog` ile siteden ürünleri al (veri/urunler.local.csv oluşur)."})
     ayarlar.append({"id": "maliyet", "ad": "Birim maliyetler", "tamam": k["urun"] > 0 and k["maliyet"] >= 0.9 * n,
                     "ayrinti": f"{k['maliyet']}/{k['urun']} ürünün maliyeti dolu",
-                    "adim": "veri/urunler.local.csv içine birim_maliyet_tl ve ambalaj_maliyet_tl girin (marj, teklif ve fiyat analizi buna bağlı)."})
+                    "adim": "veri/urunler.local.csv içine birim_maliyet_tl ve ambalaj_maliyet_tl girin (marj, teklif ve fiyat analizi buna bağlı).", "baglanti": "/kurulum.html#katalog"})
     ayarlar.append({"id": "stok", "ad": "Ana stok", "tamam": k["urun"] > 0 and k["stok"] >= 0.9 * n,
                     "ayrinti": f"{k['stok']}/{k['urun']} ürünün ana stoğu dolu (min stok: {k['min_stok']})",
-                    "adim": "stok_adet ve min_stok sütunlarını doldurun (stok senkronu için). Sitedeki stok sayıları ana stok değildir."})
+                    "adim": "stok_adet ve min_stok sütunlarını doldurun (stok senkronu için). Sitedeki stok sayıları ana stok değildir.", "baglanti": "/kurulum.html#katalog"})
     analiz = _json(os.path.join(veri, "analiz.json"))
     ayarlar.append({"id": "analiz_ayar", "ad": "Marj varsayımları (veri/analiz.json)",
                     "tamam": bool(analiz and analiz.get("komisyon_orani") and analiz.get("kargo_tarifesi")),
                     "ayrinti": ("yok" if analiz is None else f"komisyon: {len(analiz.get('komisyon_orani') or {})} kanal, kargo tarifesi: {len(analiz.get('kargo_tarifesi') or {})} kanal"),
-                    "adim": "veri/analiz.example.json'ı veri/analiz.json olarak kopyalayıp kanal komisyonlarını ve kargo tarifelerini yazın."})
+                    "adim": "Kanal komisyonlarını ve kargo tarifelerini girin (Kurulum sayfası veri/analiz.json'ı yazar).", "baglanti": "/kurulum.html#analiz"})
     ayarlar.append({"id": "teklif_ayar", "ad": "B2B teklif politikası (veri/teklif.json)", "tamam": os.path.isfile(os.path.join(veri, "teklif.json")),
                     "ayrinti": "var" if os.path.isfile(os.path.join(veri, "teklif.json")) else "yok (teklif hazırlanamaz)",
-                    "adim": "veri/teklif.example.json'ı veri/teklif.json olarak kopyalayıp B2B marj/kademe politikanızı yazın."})
+                    "adim": "B2B marj ve kademe politikanızı girin (Kurulum sayfası veri/teklif.json'ı yazar).", "baglanti": "/kurulum.html#teklif"})
     api = {}
     for kanal, anahtarlar in zamanlayici.API_KANALLARI.items():
         api[kanal] = all(str(ortam.get(a, "")).strip() for a in anahtarlar)
