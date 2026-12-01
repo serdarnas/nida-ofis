@@ -28,7 +28,7 @@ from baglayicilar import ithal, temel  # noqa: E402
 from baglayicilar.temel import BaglayiciHatasi  # noqa: E402
 import ortak  # noqa: E402
 
-KANALLAR = ("trendyol", "hepsiburada", "n11", "pazarama", "pttavm", "akilliesnaf", "amazon", "ozon", "temu")
+KANALLAR = ("trendyol", "hepsiburada", "n11", "pazarama", "pttavm", "akilliesnaf", "amazon", "ozon", "temu", "nidazeytin")
 KANAL_KOD_SUTUNU = {"trendyol": "trendyol_kodu", "hepsiburada": "hepsiburada_kodu", "n11": "n11_kodu",
                     "pazarama": "pazarama_kodu", "pttavm": "pttavm_kodu", "amazon": "amazon_asin",
                     "ozon": "ozon_kodu", "temu": "temu_kodu"}
@@ -39,7 +39,7 @@ CIKTI_DIZINI = os.path.join(VERI_KOK, "analiz")
 GORUNUR = 25
 
 VARSAYILAN = {"hedef_marj": 0.15, "min_marj": 0.05, "komisyon_orani": {}, "kargo_tarifesi": {}, "reklam_payi": {},
-              "siparis_basi_tl": {}, "hedef_kanallar": [], "para_birimi": "TRY",
+              "siparis_basi_tl": {}, "hedef_kanallar": [], "para_birimi": "TRY", "fiyat_fark_esigi": 0.15,
               "baslik": {"marka_anahtarlari": ["nida"], "bolge_anahtarlari": ["edremit"],
                          "min_uzunluk": 30, "max_uzunluk": 120}}
 
@@ -79,7 +79,7 @@ def sayi(x):
 # ---------- girdiler ----------
 
 def katalog_oku(yol=None):
-    yol = yol or temel.URUNLER_CSV
+    yol = yol or temel.katalog_yolu()
     if not os.path.isfile(yol):
         raise BaglayiciHatasi("veri/urunler.csv yok: ürün/maliyet kataloğu gerekli")
     return temel.katalog_oku(yol)
@@ -298,6 +298,35 @@ def listeleme_analizi(katalog, kanallar, ayar):
             "hicbir_kanalda_yok": hic_yok, "katalogda_olmayan": {k: v[:GORUNUR] for k, v in katalogsuz.items()}}
 
 
+# ---------- fiyat karşılaştırması (kanallar arası) ----------
+
+def fiyat_karsilastirma(katalog, kanallar, ayar):
+    """Aynı ürünün kanallar arası satış fiyatı: en düşük ile en yüksek arası fark `fiyat_fark_esigi`ni aşanlar.
+    Yalnız TL, satışta ve arşivsiz ürünler; eşleşme sku/kanal kodu/barkod."""
+    esik = ayar.get("fiyat_fark_esigi", 0.15)
+    tablo = {}
+    for kanal, v in kanallar.items():
+        idx = eslestirme_indeksi(katalog, kanal)
+        for u in v["urunler"]:
+            if u.get("arsivli") or not u.get("satis_fiyati") or u.get("satista") is False:
+                continue
+            if u.get("para_birimi") and u["para_birimi"] != ayar["para_birimi"]:
+                continue
+            sku = eslestir(u, idx)
+            if sku:
+                tablo.setdefault(sku, {})[kanal] = round(float(u["satis_fiyati"]), 2)
+    sonuc = []
+    for sku, f in tablo.items():
+        if len(f) < 2:
+            continue
+        dusuk, yuksek = min(f, key=f.get), max(f, key=f.get)
+        fark = (f[yuksek] - f[dusuk]) / f[dusuk]
+        if fark > esik:
+            sonuc.append({"sku": sku, "fiyatlar": f, "en_dusuk_kanal": dusuk, "en_yuksek_kanal": yuksek,
+                          "fark_orani": round(fark, 3)})
+    return sorted(sonuc, key=lambda x: x["fark_orani"], reverse=True)
+
+
 # ---------- çalıştırma ----------
 
 def calistir(dizin=None, veri_kok=None, katalog_yolu=None, ayar=None, simdi=None):
@@ -310,6 +339,7 @@ def calistir(dizin=None, veri_kok=None, katalog_yolu=None, ayar=None, simdi=None
     marj = marj_analizi(katalog, kanallar, ayar)
     stok, ana_stok_eksik = stok_senkron(katalog, kanallar)
     liste = listeleme_analizi(katalog, kanallar, ayar)
+    fiyat = fiyat_karsilastirma(katalog, kanallar, ayar)
     sira = lambda s: (s.get("net_marj_orani") if s.get("net_marj_orani") is not None else 9)  # noqa: E731
     durumlar = {}
     for s in marj:
@@ -329,12 +359,14 @@ def calistir(dizin=None, veri_kok=None, katalog_yolu=None, ayar=None, simdi=None
         "eksik_veri": {"komisyon_bilinmeyen_kanallar": eksik_komisyon, "kargo_tarifesi_eksik_kanallar": kargo_eksik,
                        "maliyet_ya_da_kdv_eksik_sku": eksik_maliyet, "ana_stok_bos_sku": ana_stok_eksik},
         "stok_bulgulari": stok[:GORUNUR * 2], "stok_bulgu_sayisi": len(stok),
+        "fiyat_farki_buyuk": fiyat[:GORUNUR], "fiyat_farki_sayisi": len(fiyat), "fiyat_fark_esigi": ayar.get("fiyat_fark_esigi", 0.15),
         "listeleme_sorun_sayisi": len(liste["sorunlar"]), "kapsam_bosluk_sayisi": len(liste["kapsam_bosluk"]),
         "not": ("Tüm hesaplar kodla yapıldı; ajan rakam uydurmaz. Boş komisyon/kargo/maliyet için marj HESAPLANMAZ, "
                 "'eksik veri' olarak raporlanır. Komisyon KDV mahsubu muhasebeyle doğrulanmalı."),
     }
     yazilan = [temel.yaz("marj.json", marj, dizin), temel.yaz("stok_senkron.json", stok, dizin),
-               temel.yaz("listeleme.json", liste, dizin), temel.yaz("ozet.json", ozet, dizin)]
+               temel.yaz("listeleme.json", liste, dizin), temel.yaz("fiyat_karsilastirma.json", fiyat, dizin),
+               temel.yaz("ozet.json", ozet, dizin)]
     return yazilan, ozet
 
 

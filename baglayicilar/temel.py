@@ -21,6 +21,7 @@ import ortak  # noqa: E402  (.env'i ortam değişkenine yükler)
 TR = timezone(timedelta(hours=3))
 ZAMAN_ASIMI = 30
 MAKS_DENEME = 4
+MAKS_YANIT_BAYT = 30 * 1024 * 1024
 DILIM_GUN = 14
 MAKS_GUN = 120
 DUSUK_STOK_ESIGI = 5
@@ -48,7 +49,10 @@ class HttpIstemci:
         istek = urllib.request.Request(url, headers=basliklar, data=govde,
                                        method="GET" if govde is None else "POST")
         with urllib.request.urlopen(istek, timeout=ZAMAN_ASIMI) as yanit:
-            return yanit.status, yanit.read()
+            veri = yanit.read(MAKS_YANIT_BAYT + 1)
+            if len(veri) > MAKS_YANIT_BAYT:
+                raise BaglayiciHatasi("yanıt çok büyük")
+            return yanit.status, veri
 
     def al_url(self, taban_url, sorgu, etiket):
         url = taban_url + ("?" + urllib.parse.urlencode(sorgu) if sorgu else "")
@@ -56,6 +60,14 @@ class HttpIstemci:
         if ayrik.scheme != "https" or ayrik.hostname not in self._izinli:
             raise BaglayiciHatasi("beklenmeyen host")
         return self._istek(url, etiket, self._basliklar, None)
+
+    def al_ham(self, taban_url, sorgu, etiket):
+        """GET; JSON çözmeden ham baytlar (XML vb.). Aynı https/host beyaz listesi ve yeniden deneme."""
+        url = taban_url + ("?" + urllib.parse.urlencode(sorgu) if sorgu else "")
+        ayrik = urllib.parse.urlparse(url)
+        if ayrik.scheme != "https" or ayrik.hostname not in self._izinli:
+            raise BaglayiciHatasi("beklenmeyen host")
+        return self._istek(url, etiket, self._basliklar, None, ham=True)
 
     def post_url(self, url, govde, icerik_tipi, etiket, basliklar=None):
         """Yalnız `izinli_post` listesindeki (host, yol) uçlarına POST. `govde` bytes."""
@@ -65,7 +77,7 @@ class HttpIstemci:
         b = {**(self._basliklar if basliklar is None else basliklar), "Content-Type": icerik_tipi}
         return self._istek(url, etiket, b, govde)
 
-    def _istek(self, url, etiket, basliklar, govde):
+    def _istek(self, url, etiket, basliklar, govde, ham=False):
         for deneme in range(1, MAKS_DENEME + 1):
             try:
                 if govde is None:
@@ -76,6 +88,8 @@ class HttpIstemci:
                 kod, yanit = e.code, b""
             except (urllib.error.URLError, TimeoutError, OSError):
                 kod, yanit = 0, b""
+            if kod == 200 and ham:
+                return yanit
             if kod == 200:
                 try:
                     return json.loads(yanit.decode("utf-8"))
@@ -125,11 +139,17 @@ def yaz(ad, veri, dizin):
     return yol
 
 
+def katalog_yolu():
+    """Gerçek maliyet/stok verisi `urunler.local.csv`'de tutulur (git'e girmez); varsa şablonun yerine o okunur."""
+    yerel = os.path.join(os.path.dirname(URUNLER_CSV), "urunler.local.csv")
+    return yerel if os.path.isfile(yerel) else URUNLER_CSV
+
+
 def katalog_oku(yol=None):
-    yol = yol or URUNLER_CSV
+    yol = yol or katalog_yolu()
     if not os.path.isfile(yol):
         return {}
-    with open(yol, encoding="utf-8", newline="") as f:
+    with open(yol, encoding="utf-8-sig", newline="") as f:
         return {s["sku"]: s for s in csv.DictReader(f) if s.get("sku")}
 
 

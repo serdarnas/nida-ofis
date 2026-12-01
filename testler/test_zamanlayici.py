@@ -99,6 +99,15 @@ class KuralTesti(unittest.TestCase):
         self.assertEqual((len(ev), ev[0]["ajan"]), (1, None))          # eksik veri: kullanıcıya bildirilir, model yok
         self.assertIn("komisyon oranı: n11", ev[0]["ayrinti"])
 
+    def test_fiyat_farki_bulgusu(self):
+        self.yaz("analiz/ozet.json", {"fiyat_farki_sayisi": 1, "fiyat_fark_esigi": 0.15, "fiyat_farki_buyuk": [
+            {"sku": "A", "fiyatlar": {"nidazeytin": 200.0, "trendyol": 260.0}, "en_dusuk_kanal": "nidazeytin",
+             "en_yuksek_kanal": "trendyol", "fark_orani": 0.3}]})
+        b = [x for x in z.kurallari_degerlendir(ayar(), SIMDI, self.kok) if x["anahtar"].startswith("fiyat_farki")]
+        self.assertEqual((len(b), b[0]["ajan"], b[0]["onem"]), (1, "pazaryeri-butik", "orta"))
+        self.assertIn("nidazeytin 200", b[0]["ayrinti"])
+        self.assertIn("Fiyatı değiştirmezsin", b[0]["prompt"])
+
     def test_dosya_yok_hatasi_gurultu_uretmez(self):
         self.ozet("pttavm", kaynak_hatalari={"siparis": "dosya yok: veri/ithal/pttavm/siparisler.csv veya .xlsx"})
         self.assertEqual(z.kurallari_degerlendir(ayar(), SIMDI, self.kok), [])
@@ -276,7 +285,7 @@ class ZamanlayiciTesti(unittest.TestCase):
 
     def test_cekim_komutlari_anahtara_ve_rapora_gore(self):
         k = dict(self.zm.cekim_komutlari(self.ayarlar))
-        self.assertEqual(list(k), ["ozon"])                       # yalnız anahtarı olan API kanalı
+        self.assertEqual(list(k), ["ozon", "nidazeytin"])         # anahtarı olan API kanalı + herkese açık site XML'i
         girdi = os.path.join(self.kok, "ithal", "pttavm")
         os.makedirs(girdi)
         with open(os.path.join(girdi, "siparisler.csv"), "w") as f:
@@ -289,6 +298,7 @@ class ZamanlayiciTesti(unittest.TestCase):
         os.utime(cikti, (time.time() + 60, time.time() + 60))     # çıktı rapordan yeni: yeniden içe aktarma yok
         self.assertNotIn("pttavm", dict(self.zm.cekim_komutlari(self.ayarlar)))
         self.assertNotIn("ozon", dict(self.zm.cekim_komutlari(ayar(cekim={"kapali_kanallar": ["ozon"]}))))
+        self.assertNotIn("nidazeytin", dict(self.zm.cekim_komutlari(ayar(cekim={"kapali_kanallar": ["nidazeytin"]}))))
 
     def test_analiz_katalog_ve_kanal_verisi_varsa_son_adim_olarak_calisir(self):
         self.assertNotIn("analiz", dict(self.zm.cekim_komutlari(self.ayarlar)))        # katalog yok

@@ -14,3 +14,10 @@
    - Ürün sayfaları için `Product`, `Offer`, `AggregateRating` ve `BreadcrumbList` JSON-LD şemaları; blog yazıları için `Article` ve `FAQPage` şemaları.
 3. **Ürün Sayfası Dönüşüm Optimizasyonu:**
    - Hasat yılı, asit oranı, sıkım sıcaklığı, polifenol değeri, kargo koruma garantisi ve saklama koşullarını net gösteren güven odaklı ürün açıklamaları.
+
+## Gerçek Veri (nidazeytin.com ürün XML'i)
+- Önce `../../veri/nidazeytin/ozet.json` → `site_kalitesi`, sonra `urunler.json` oku (siteden XML ile kodla çekilir). Alanlar: sku, barkod, başlık, kısa tanım, kategori, fiyat/indirim, stok, desi, görsel sayısı/adresleri, açıklama uzunluğu, varyantlar. Rakamları oradan al, uydurma.
+- Öncelik: (1) `barkodsuz` ürünler (Google Merchant ve pazaryerleri için GTIN gerekir; barkodu kullanıcı sağlar, sen üretme), (2) `tek_gorsel` ürünler (galeri eksikliği; yeni görsel kullanıcıdadır), (3) `http_gorsel` (görseller https değil: karışık içerik/güvenlik uyarısı riski, düzeltme platform ayarıdır), (4) `stok_sifir_aktif` (satışta görünen stoksuz ürün: gizleme/stok bildirimi/uyarı metni kararı kullanıcıda), (5) kısa açıklama ve başlık/kategori uyumsuzlukları.
+- Başlık ve açıklama için **TASLAK** yaz (rehberdeki başlık formülü, Edremit/soğuk sıkım vurgusu); sitede değişiklik kullanıcıdadır. Bu XML'de **ürün bağlantısı (URL) yok**: URL uydurma, kullanıcıdan iste.
+- Başlığı ile içeriği/kategorisi çelişen ürün görürsen (ör. kod "kiralık zeytin ağacı" ama başlık "zeytinyağı 1 L") bunu açıkça "olası veri hatası" diye raporla, düzeltmeyi tahmin etme.
+- Fiyat KDV dahil varsayılır ve sitede doğrulanmamıştır; stok sayıları (ör. 500/2000/5000) gerçek stok olmayabilir: bunu belirt.

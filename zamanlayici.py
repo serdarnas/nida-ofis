@@ -35,10 +35,10 @@ DURUM_DOSYASI = os.path.join(ortak.DURUM_DIZINI, "zamanlayici.json")
 GUNLUK_DIZIN = os.path.join(ortak.CIKTI_DIZINI, "gunluk")
 VERI_KOK = os.path.join(KOK, "veri")
 
-KANALLAR = ("trendyol", "hepsiburada", "n11", "pazarama", "pttavm", "akilliesnaf", "amazon", "ozon", "temu")
+KANALLAR = ("trendyol", "hepsiburada", "n11", "pazarama", "pttavm", "akilliesnaf", "amazon", "ozon", "temu", "nidazeytin")
 KANAL_AJAN = {"trendyol": "pazaryeri-tr", "hepsiburada": "pazaryeri-tr", "n11": "pazaryeri-butik",
               "pazarama": "pazaryeri-butik", "pttavm": "pazaryeri-butik", "akilliesnaf": "pazaryeri-butik",
-              "amazon": "global-ihracat", "ozon": "global-ihracat", "temu": "global-ihracat"}
+              "amazon": "global-ihracat", "ozon": "global-ihracat", "temu": "global-ihracat", "nidazeytin": "web-seo"}
 API_KANALLARI = {   # kanal -> gerekli .env anahtarları (hepsi dolu değilse çekim atlanır)
     "trendyol": ("TRENDYOL_SATICI_ID", "TRENDYOL_API_KEY", "TRENDYOL_API_SECRET"),
     "hepsiburada": ("HEPSIBURADA_MERCHANT_ID", "HEPSIBURADA_SERVIS_ANAHTARI", "HEPSIBURADA_KULLANICI_ADI"),
@@ -280,6 +280,17 @@ def _analiz_bulgulari(analiz, veri_kok):
             prompt=(f"Şu ürünler diğer kanallarda satışta ama {kanal} kanalında yok: {_liste(skular)}. "
                     "../../veri/urunler.csv'den ürün bilgilerini oku ve kanal için LİSTELEME TASLAĞI (başlık, açıklama, "
                     "öznitelikler) hazırla. Maliyeti boş ürünlerde fiyat önerme; yayın kullanıcıdadır.")))
+    fark = analiz.get("fiyat_farki_buyuk") or []
+    if fark:
+        satirlar = [f"{x['sku']}: " + ", ".join(f"{k} {v:g}" for k, v in x["fiyatlar"].items()) for x in fark]
+        out.append(_bulgu(
+            f"fiyat_farki:{_kisa_hash(sorted(x['sku'] for x in fark))}", "orta",
+            f"Fiyat: {analiz.get('fiyat_farki_sayisi', len(fark))} üründe kanallar arası fark %{analiz.get('fiyat_fark_esigi', 0.15) * 100:.0f} üstünde",
+            _liste(satirlar), ajan="pazaryeri-butik", kanal="fiyat",
+            prompt=("Aynı ürünün kanallar arası satış fiyatı farklı: " + _liste(satirlar) + ". ../../veri/analiz/fiyat_karsilastirma.json ve "
+                    "marj.json'u oku (rakamlar kodla hesaplanmıştır). Pazaryeri komisyonu ve kargo farkını da hesaba katarak hangi farkın "
+                    "doğal, hangisinin kanal çatışması ya da marj riski olduğunu 'doğrulanamadı' çerçevesinde sırala; fiyat hizalama "
+                    "TASLAĞI yaz. Fiyatı değiştirmezsin; karar kullanıcıda.")))
     ev = analiz.get("eksik_veri") or {}
     parcalar = []
     if ev.get("komisyon_bilinmeyen_kanallar"):
@@ -386,6 +397,8 @@ class Zamanlayici:
         for kanal, anahtarlar in API_KANALLARI.items():
             if kanal not in kapali and all(str(self.ortam.get(a, "")).strip() for a in anahtarlar):
                 komutlar.append((kanal, [py, os.path.join(KOK, "baglayicilar", f"{kanal}.py")]))
+        if "nidazeytin" not in kapali:   # kendi sitenin herkese açık ürün XML'i: anahtar gerekmez
+            komutlar.append(("nidazeytin", [py, os.path.join(KOK, "baglayicilar", "site_xml.py")]))
         ithal_kok = os.path.join(self.veri_kok, "ithal")
         for kanal in RAPOR_KANALLARI:
             if kanal not in kapali and self._girdi_yeni_mi(os.path.join(ithal_kok, kanal),

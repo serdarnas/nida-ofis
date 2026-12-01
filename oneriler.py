@@ -28,7 +28,7 @@ from datetime import date, datetime, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
 
-KANALLAR = ("trendyol", "hepsiburada", "n11", "pazarama", "pttavm", "akilliesnaf", "amazon", "ozon", "temu")
+KANALLAR = ("trendyol", "hepsiburada", "n11", "pazarama", "pttavm", "akilliesnaf", "amazon", "ozon", "temu", "nidazeytin")
 TURLER = ("fiyat", "stok", "listeleme", "kampanya", "icerik", "reklam", "diger", "genel")
 DURUMLAR = ("bekliyor", "onaylandi", "reddedildi", "uygulandi", "olculdu", "iptal")
 GECIS = {"bekliyor": {"onaylandi", "reddedildi", "iptal"}, "onaylandi": {"uygulandi", "reddedildi", "bekliyor", "iptal"},

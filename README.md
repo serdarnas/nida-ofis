@@ -216,7 +216,8 @@ ajan (`linkedin-b2b`, `iletisim-destek`) yalnız teklif mailini yazar. Teklifi g
   YOK** (testle doğrulanır, HTML kaçışlıdır); `T-<tarih>-<no>-ic.md` = iç analiz (satır marjları, alt sınır uyarısı, stok yetersizliği).
 - CLI: `python teklif.py --istek istek.json` (`{"musteri","yetkili","kalemler":[{"sku","adet"}],"not","ekstra_iskonto"}`), `--liste`.
   API: `GET /api/teklif/katalog` (maliyetsiz), `POST /api/teklif`, `GET /api/teklifler`, `GET /api/teklif/dosya?no=&tur=musteri|md|ic`.
-- Henüz yapılmayanlar (karar ve veri gerektirir): yeni kanallar (Çiçeksepeti vb.), Google Shopping ürün beslemesi, e-posta pazarlaması
+- Kendi sitenin ürün XML'i artık içe aktarılıyor (bkz. `veri/README.md`, `site_xml.py`): Google Shopping beslemesi için başlık, fiyat, görsel ve barkod hazır; **ürün bağlantısı (URL) XML'de yok**.
+- Henüz yapılmayanlar (karar ve veri gerektirir): yeni kanallar (Çiçeksepeti vb.), Google Shopping ürün beslemesi (ürün URL'leri gerekir), e-posta pazarlaması
   (müşteri listesi/İYS izni gerekir; bu sürümde müşteri verisi toplanmaz).
 
 ## Güvenlik notları

@@ -32,3 +32,6 @@
 - `zarar` ve `dusuk` marjlı ürünlerde seçenekleri kâr etkisiyle karşılaştır: hedef fiyata çekme (`hedef_fiyat`), kupon/kampanya revizyonu, paket (Tanışma Paketi) ile sepet büyütme, kanaldan çekilme. **Fiyatı sen değiştirmezsin;** çıktı TASLAK karar tablosudur.
 - `listeleme.json`: `sorunlar` (marka/bölge/hacim yok, kısa/uzun başlık) için kendi başlık formülünle düzeltilmiş başlık TASLAĞI yaz; `kapsam_bosluk` için eksik kanala listeleme TASLAĞI hazırla. Anahtar kelimeleri uydurma.
 - Veri dosyaları yoksa ya da `olusturma` 2 günden eskiyse "analiz eski/yok" uyarısı yaz; kullanıcıdan `python baglayicilar/analiz.py` çalıştırmasını iste.
+
+## Kanallar Arası Fiyat Karşılaştırması
+- `../../veri/analiz/ozet.json` → `fiyat_farki_buyuk` ve `fiyat_karsilastirma.json`: aynı ürünün kanallar (kendi site `nidazeytin` dahil) arası KDV dahil satış fiyatı farkı eşiği (varsayılan %15) aşanlar; hesap kodla yapılmıştır. Pazaryeri komisyonu/kargo farkı doğal farkın bir kısmını açıklar: hangi farkın doğal, hangisinin kanal çatışması ya da marj riski olduğunu `marj.json` ile "doğrulanamadı" çerçevesinde sırala; fiyat hizalama TASLAĞI yaz, fiyatı değiştirme. Ozon/Temu gibi TL olmayan kanallar karşılaştırmaya girmez.

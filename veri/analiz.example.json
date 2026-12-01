@@ -3,12 +3,14 @@
   "hedef_marj": 0.15,
   "min_marj": 0.05,
   "komisyon_orani": {},
-  "_komisyon_ornegi": {"trendyol": 18, "hepsiburada": 17, "n11": 15},
+  "_komisyon_ornegi": {"trendyol": 18, "hepsiburada": 17, "n11": 15, "nidazeytin": 2.5},
+  "_nidazeytin_notu": "nidazeytin = kendi site: komisyon yerine ödeme altyapısı komisyonu (yüzde) yazılır.",
   "kargo_tarifesi": {},
   "_kargo_ornegi": {"trendyol": [[1, 45.0], [3, 60.0], [5, 75.0], [10, 110.0]]},
   "reklam_payi": {},
   "siparis_basi_tl": {},
   "baslik": {"marka_anahtarlari": ["nida"], "bolge_anahtarlari": ["edremit"], "min_uzunluk": 30, "max_uzunluk": 120},
   "hedef_kanallar": [],
+  "fiyat_fark_esigi": 0.15,
   "para_birimi": "TRY"
 }

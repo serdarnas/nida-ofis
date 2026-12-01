@@ -40,6 +40,8 @@ python baglayicilar/finans.py              # hakediş raporları + banka ekstres
 python baglayicilar/finans.py --sema       # yalnız sütun başlıkları ve eşleşme (değer yok)
 python baglayicilar/analiz.py              # marj + stok senkronu + listeleme/kapsam (kodla, ağsız) -> veri/analiz/
 python baglayicilar/analiz.py --sema       # kanal başına ürün sayısı ve katalog eşleşmesi (değer yok)
+python baglayicilar/site_xml.py            # nidazeytin.com ürün XML'i -> veri/nidazeytin/ (herkese açık, anahtar yok)
+python baglayicilar/site_xml.py --katalog  # + veri/urunler.local.csv'yi site ürünleriyle doldur/birleştir (maliyete/stoğa dokunmaz)
 python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
 ```
 Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
@@ -105,3 +107,19 @@ Kanal bağlayıcılarının çıktısını ana katalogla (`veri/urunler.csv`) bi
 - Zamanlayıcı açıksa her çekimin sonunda otomatik yenilenir ve bulgular (zararına satış, stok tutarsızlığı, listeleme,
   kapsam, eksik veri) kural motoruna girer.
 - Kapsam dışı (henüz yok): reklam (ACOS/ROAS) optimizasyonu, çünkü reklam raporlarının biçimi doğrulanamadı.
+
+## Kendi site: nidazeytin.com ürün XML'i (`site_xml.py`)
+Sitenin Softtr `xmlexport` çıktısı (herkese açık, kimlik yok) ürünlerin tek güvenilir kaynağıdır: kod, barkod, başlık, kategori, fiyat/indirim,
+stok, KDV, desi, açıklama, görseller, varyantlar. **Sipariş ve ürün bağlantısı (URL) yoktur.**
+- `python baglayicilar/site_xml.py`: `veri/nidazeytin/{urunler,siparisler,ozet}.json`. `nidazeytin` bir **kanal** olarak marj, stok senkronu,
+  listeleme/kapsam ve **kanallar arası fiyat karşılaştırması**na girer; şema pazaryeri bağlayıcılarıyla aynıdır. `ozet.json` →
+  `site_kalitesi`: barkodsuz, görselsiz, tek görsel, kısa açıklama, stok 0, varyantlı, http (https olmayan) görsel.
+- Güvenlik: yalnız `nidazeytin.com` https; yanıt ≤ 30 MB; XML'de DOCTYPE/ENTITY varsa reddedilir.
+- Fiyatın **KDV dahil** olduğu varsayılır (tüketici sitesi): sitede doğrula. Sitedeki stok bir satış kanalı stoğudur, ana stok değildir;
+  bu yüzden `stok_adet` otomatik doldurulmaz (XML'deki 500/2000/5000 gibi değerler gerçek stok olmayabilir).
+- `--katalog`: `veri/urunler.local.csv` (git'e girmez) oluşturur/birleştirir: yeni SKU eklenir, mevcut satırda yalnız **boş** hücreler (ürün adı,
+  kategori, desi, KDV, barkod, `site_fiyat_tl`, `gorsel_url`) doldurulur. **Maliyet, ambalaj, stok, min stok ve elle girdiğin hiçbir değer
+  değişmez.** Maliyetleri bu dosyaya sen girersin. Katalog okunurken `urunler.local.csv` varsa şablon `urunler.csv` yerine o kullanılır.
+- Zamanlayıcı açıksa site XML'i her çekimde yenilenir (kapatmak için `cekim.kapali_kanallar: ["nidazeytin"]`).
+- Site için `veri/analiz.json` içinde `komisyon_orani.nidazeytin` = ödeme altyapısı komisyonu (yüzde) ve kargo tarifesi gerekir; yoksa site
+  marjı hesaplanmaz ("eksik veri"). `fiyat_fark_esigi` (varsayılan %15): kanallar arası fiyat farkı bunu aşarsa `fiyat_karsilastirma.json`'a düşer.
