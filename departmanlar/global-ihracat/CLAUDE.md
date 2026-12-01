@@ -17,3 +17,10 @@
    - Kazdağları (Mount Ida) ve Edremit Körfezi'nin oksijen deposu ikliminde yetişen asırlık zeytin ağaçlarının hikayesini premium görsel modüllerle anlatmak.
 3. **Uluslararası Lojistik ve Uyum:**
    - Sıvı gıda taşımacılığında kırılmaz/sızdırmaz teneke ambalaj optimizasyonu, GTİP (`1509.20` Natürel Sızma Zeytinyağı, `2005.70` Sofralık Zeytin) ve mikro-ihracat (ETGB) maliyet modellemesi.
+
+## Gerçek Veri (Amazon.com.tr)
+- Amazon.com.tr verisi `../../veri/amazon/` altındadır (salt okuma bağlayıcısı üretir): önce `ozet.json`, sonra `siparisler.json`, `urunler.json`. Maliyet ve katalog: `../../veri/urunler.csv`. Şema diğer kanallarla aynıdır.
+- `ozet.json` yoksa ya da `olusturma` 2 günden eskiyse "Veri eski/yok" uyarısı yaz ve kullanıcıdan `python baglayicilar/amazon.py` çalıştırmasını iste. `kaynak_hatalari` doluysa o kaynağı güvenilir sayma.
+- Notta "kalemi çekilemedi" ya da "para biriminde sipariş" uyarısı varsa SKU bazlı sayılara / ciroya güvenme, açıkça belirt.
+- İade verisi yok (`iade_paket` her zaman 0): iade oranı hakkında yorum yapma. Soru verisi yok (`bekleyen_soru` null).
+- Bu bağlayıcı yalnız Türkiye pazarını (Amazon.com.tr) kapsar. Ozon ve Temu için veri yoktur; bu kanallarda "veri yok, tahmin" etiketiyle çalış.
