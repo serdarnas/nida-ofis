@@ -24,6 +24,8 @@ import token_sayac  # noqa: E402
 import evren_istemci  # noqa: E402
 import zamanlayici  # noqa: E402
 import oneriler  # noqa: E402
+import teklif  # noqa: E402
+from baglayicilar import temel as baglayici_temel  # noqa: E402
 
 HOST = os.environ.get("OFIS_HOST", "127.0.0.1")
 ILK_PORT = int(os.environ.get("OFIS_PORT") or os.environ.get("PORT") or "8796")
@@ -471,6 +473,31 @@ class Isleyici(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(govde)
 
+    def _teklif_dosya(self, sorgu):
+        """Teklif belgesi: müşteri HTML/MD ya da iç analiz. Dosya adı istemciden değil kayıttan gelir."""
+        no, tur = (sorgu.get("no") or [""])[0], (sorgu.get("tur") or ["musteri"])[0]
+        anahtar = {"musteri": "musteri_html", "md": "musteri_md", "ic": "ic"}.get(tur)
+        if not teklif.NO_DESENI.match(no) or not anahtar:
+            return self._json(400, {"hata": "geçersiz teklif no/tür"})
+        kayit = next((k for k in teklif.liste() if k["no"] == no), None)
+        if not kayit:
+            return self._json(404, {"hata": "teklif yok"})
+        kok = os.path.realpath(teklif.CIKTI_DIZINI)
+        yol = os.path.realpath(os.path.join(kok, kayit["dosyalar"][anahtar]))
+        if os.path.commonpath([kok, yol]) != kok or not os.path.isfile(yol):
+            return self._json(404, {"hata": "dosya yok"})
+        with open(yol, encoding="utf-8") as f:
+            govde = f.read(300000).encode("utf-8")
+        tip = "text/html" if anahtar == "musteri_html" else "text/plain"
+        self.send_response(200)
+        self.send_header("Content-Type", f"{tip}; charset=utf-8")
+        self.send_header("Content-Length", str(len(govde)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+        self._cors()
+        self.end_headers()
+        self.wfile.write(govde)
+
     def do_OPTIONS(self):
         if not self._guvenlik():
             return
@@ -492,6 +519,15 @@ class Isleyici(SimpleHTTPRequestHandler):
             return self._json(200, token_sayac.api_yaniti())
         if yol.path == "/api/hafiza":
             return self._json(200, hafiza_yaniti())
+        if yol.path == "/api/teklif/katalog":
+            try:
+                return self._json(200, {"urunler": teklif.katalog_ozeti()})
+            except baglayici_temel.BaglayiciHatasi as e:
+                return self._json(409, {"hata": str(e)})
+        if yol.path == "/api/teklifler":
+            return self._json(200, {"teklifler": list(reversed(teklif.liste()))[:50]})
+        if yol.path == "/api/teklif/dosya":
+            return self._teklif_dosya(parse_qs(yol.query))
         if yol.path == "/api/oneriler":
             return self._json(200, oneriler_yaniti())
         if yol.path == "/api/oneri/cikti":
@@ -551,6 +587,16 @@ class Isleyici(SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(ses_bayt)
                 return
+            if yol == "/api/teklif":
+                try:
+                    t = teklif.olustur(veri)
+                except teklif.TeklifHatasi as e:
+                    raise IstekHatasi(422, str(e))
+                except baglayici_temel.BaglayiciHatasi as e:
+                    raise IstekHatasi(409, str(e))
+                return self._json(200, {"no": t["no"], "musteri": t["musteri"], "ara_toplam": t["ara_toplam"],
+                                        "kargo": t["kargo"], "genel_toplam": t["genel_toplam"], "satirlar": t["satirlar"],
+                                        "ic": t["ic"], "dosyalar": t["dosyalar"]})
             if yol in ("/api/oneri/karar", "/api/oneri/uygulandi"):
                 oid = veri.get("id")
                 if not isinstance(oid, str) or not oneriler.ID_DESENI.match(oid):

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2B Teklif · Ajan Ofisi</title>
+<style>
+  :root { --yesil:#4a5d23; --yesil-a:#eef2e4; --gri:#5b5f55; --cizgi:#d9dccf; --zemin:#f7f7f2; --kirmizi:#a33a2b; --turuncu:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:#23261f; background:var(--zemin); }
+  header { background:var(--yesil); color:#fff; padding:14px 20px; display:flex; gap:16px; align-items:center; }
+  header h1 { margin:0; font-size:19px; flex:1; }
+  header a { color:#fff; border:1px solid rgba(255,255,255,.55); border-radius:6px; padding:6px 12px; text-decoration:none; }
+  main { max-width:980px; margin:0 auto; padding:18px 16px 60px; }
+  .kutu { background:#fff; border:1px solid var(--cizgi); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .not-kutusu { background:var(--yesil-a); border:1px solid var(--cizgi); border-radius:8px; padding:10px 14px; color:var(--gri); font-size:13.5px; margin-bottom:14px; }
+  label { display:block; font-size:13px; color:var(--gri); margin:8px 0 2px; }
+  input, select, textarea { font:inherit; border:1px solid var(--cizgi); border-radius:6px; padding:7px 9px; background:#fff; width:100%; }
+  .iki { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:640px) { .iki { grid-template-columns:1fr; } }
+  .satir { display:grid; grid-template-columns:1fr 110px 36px; gap:8px; margin-bottom:6px; }
+  button { border:1px solid var(--cizgi); background:#fff; border-radius:6px; padding:7px 14px; font:inherit; cursor:pointer; }
+  button.ana { background:var(--yesil); color:#fff; border-color:var(--yesil); }
+  .hata { background:#fbe9e5; border:1px solid #e1b8b1; color:var(--kirmizi); border-radius:8px; padding:10px 14px; margin:10px 0; white-space:pre-wrap; }
+  iframe { width:100%; height:560px; border:1px solid var(--cizgi); border-radius:8px; background:#fff; }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; } th, td { border-bottom:1px solid var(--cizgi); padding:5px 8px; text-align:left; } td.n, th.n { text-align:right; }
+  .uyari { color:var(--turuncu); font-weight:600; } .sol { color:var(--gri); font-size:13px; }
+  .eylem { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; align-items:center; }
+  .eylem a { color:var(--yesil); }
+</style>
+</head>
+<body>
+<header><h1>B2B / HORECA Teklif</h1><a href="/kararlar.html">Karar defteri</a><a href="/">← Ofis</a></header>
+<main>
+  <div class="not-kutusu">Fiyatı <b>kod</b> hesaplar (maliyet, hedef/alt sınır marj ve adet kademeleri: <code>veri/teklif.json</code>); ajan yalnız mail metnini yazar.
+    Teklifi göndermek senin kararın: bu sayfa göndermez. <b>Müşteri kopyasında maliyet ve marj yoktur</b>; iç analiz aşağıda ayrı gösterilir.</div>
+  <div id="uyari"></div>
+  <form id="form" class="kutu">
+    <div class="iki">
+      <div><label for="musteri">Müşteri (otel / restoran / şirket) *</label><input id="musteri" maxlength="120" required></div>
+      <div><label for="yetkili">İlgili kişi</label><input id="yetkili" maxlength="120"></div>
+    </div>
+    <label>Kalemler</label>
+    <div id="satirlar"></div>
+    <button type="button" id="satirEkle">+ Kalem ekle</button>
+    <div class="iki">
+      <div><label for="ekstra">Ekstra iskonto (%) — elle karar, 0-30</label><input id="ekstra" type="number" min="0" max="30" step="0.5" value="0"></div>
+      <div><label for="not">Teklif notu (müşteri görür)</label><input id="not" maxlength="500"></div>
+    </div>
+    <div class="eylem"><button class="ana" type="submit">Teklif oluştur</button><span class="sol">Eksik maliyet/KDV varsa teklif hazırlanmaz ve neyin eksik olduğu yazılır.</span></div>
+  </form>
+  <div id="sonuc"></div>
+  <div class="kutu"><b>Son teklifler</b><div id="gecmis" class="sol" style="margin-top:6px"></div></div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (t, c, m) => { const e = document.createElement(t); if (c) e.className = c; if (m != null) e.textContent = m; return e; };
+const tl = n => n == null ? '—' : Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let urunler = [];
+async function api(yol, govde) {
+  const r = await fetch(yol, govde ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) } : { cache: 'no-store' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.hata || ('HTTP ' + r.status));
+  return j;
+}
+function satirEkle() {
+  const s = el('div', 'satir');
+  const sec = el('select'); sec.append(new Option('— ürün seç —', ''));
+  urunler.forEach(u => sec.append(new Option(u.sku + ' · ' + u.ad + (u.stok != null ? ' (stok ' + u.stok + ')' : ''), u.sku)));
+  const adet = el('input'); adet.type = 'number'; adet.min = 1; adet.max = 100000; adet.step = 1; adet.placeholder = 'adet';
+  const sil = el('button', null, '×'); sil.type = 'button'; sil.onclick = () => s.remove();
+  s.append(sec, adet, sil); $('satirlar').append(s);
+}
+async function hazirla() {
+  try { urunler = (await api('/api/teklif/katalog')).urunler; } catch (e) { $('uyari').replaceChildren(el('div', 'hata', 'Katalog okunamadı: ' + e.message)); }
+  satirEkle();
+  gecmis();
+}
+$('satirEkle').onclick = satirEkle;
+$('form').onsubmit = async ev => {
+  ev.preventDefault(); $('sonuc').replaceChildren();
+  const kalemler = [...$('satirlar').children].map(s => ({ sku: s.children[0].value, adet: parseInt(s.children[1].value, 10) })).filter(k => k.sku);
+  if (!kalemler.length || kalemler.some(k => !(k.adet >= 1))) { $('sonuc').replaceChildren(el('div', 'hata', 'En az bir ürün ve geçerli adet gir.')); return; }
+  try {
+    const t = await api('/api/teklif', { musteri: $('musteri').value, yetkili: $('yetkili').value, not: $('not').value, kalemler, ekstra_iskonto: (parseFloat($('ekstra').value) || 0) / 100 });
+    goster(t); gecmis();
+  } catch (e) { $('sonuc').replaceChildren(el('div', 'hata', e.message)); }
+};
+function goster(t) {
+  const k = el('div', 'kutu');
+  k.append(el('b', null, 'Teklif ' + t.no + ' hazır — genel toplam ' + tl(t.genel_toplam) + ' TL (KDV dahil)'));
+  const ey = el('div', 'eylem');
+  const a1 = el('a', null, 'Müşteri kopyasını yeni sekmede aç / yazdır (PDF)'); a1.href = '/api/teklif/dosya?no=' + t.no + '&tur=musteri'; a1.target = '_blank'; a1.rel = 'noopener';
+  const a2 = el('a', null, 'Markdown'); a2.href = '/api/teklif/dosya?no=' + t.no + '&tur=md'; a2.target = '_blank'; a2.rel = 'noopener';
+  ey.append(a1, a2); k.append(ey);
+  const f = el('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); /* betik yok: allow-scripts verilmez, sunucu CSP default-src none */ f.src = '/api/teklif/dosya?no=' + t.no + '&tur=musteri'; k.append(f);
+  const ic = el('div', 'kutu'); ic.style.marginTop = '12px';
+  ic.append(el('b', null, 'İç analiz (müşteriye GÖNDERME)'));
+  const tb = el('table'); const h = el('tr'); ['SKU', 'Adet', 'Maliyet', 'Birim fiyat', 'Marj TL', 'Marj %', 'Uyarı'].forEach((x, i) => h.append(el('th', i && i < 6 ? 'n' : null, x))); tb.append(h);
+  t.satirlar.forEach(x => { const r = el('tr'); [x.sku, x.adet, x.maliyet != null ? tl(x.maliyet) : '—', tl(x.birim_fiyat), x.marj_tl != null ? tl(x.marj_tl) : '—', x.marj_orani != null ? '%' + (x.marj_orani * 100).toFixed(1) : '—'].forEach((v, i) => r.append(el('td', i && i < 6 ? 'n' : null, String(v)))); const u = el('td', x.uyarilar.length ? 'uyari' : null, x.uyarilar.join('; ') || '—'); r.append(u); tb.append(r); });
+  ic.append(tb);
+  const m = t.ic; ic.append(el('p', null, 'Toplam marj: ' + tl(m.marj_tl) + ' TL' + (m.marj_orani != null ? ' · %' + (m.marj_orani * 100).toFixed(1) : '') + ' (hedef %' + (m.hedef_marj * 100).toFixed(0) + ', alt sınır %' + (m.min_marj * 100).toFixed(0) + ')'));
+  m.stok_yetersiz.forEach(s => ic.append(el('p', 'uyari', 'Stok yetersiz: ' + s.sku + ' istenen ' + s.istenen + ', stok ' + s.stok)));
+  if (m.alt_sinir_uyarisi.length) ic.append(el('p', 'uyari', 'Elle iskonto alt sınırın altında: ' + m.alt_sinir_uyarisi.join(', ')));
+  if (t.kargo.durum === 'belirsiz') ic.append(el('p', 'sol', 'Nakliye bedeli belirlenemedi (tarife/desi yok): müşteriye "ayrıca bildirilir" yazıldı.'));
+  k.append(ic); $('sonuc').replaceChildren(k);
+}
+async function gecmis() {
+  try {
+    const l = (await api('/api/teklifler')).teklifler; const kok = $('gecmis'); kok.replaceChildren();
+    if (!l.length) { kok.textContent = 'Henüz teklif yok.'; return; }
+    l.slice(0, 10).forEach(x => { const d = el('div'); const a = el('a', null, x.no); a.href = '/api/teklif/dosya?no=' + x.no + '&tur=musteri'; a.target = '_blank'; a.rel = 'noopener'; d.append(a, document.createTextNode(' · ' + x.tarih + ' · ' + x.musteri + ' · ' + tl(x.genel_toplam) + ' TL')); kok.append(d); });
+  } catch (e) { /* liste yoksa sessiz */ }
+}
+hazirla();
+</script>
+</body>
+</html>

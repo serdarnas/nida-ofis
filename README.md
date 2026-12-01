@@ -202,6 +202,23 @@ yaramadığını ölçer:
 - API: `GET /api/oneriler`, `POST /api/oneri/karar` `{id, karar: onayla|reddet|ac|iptal, not?, baslik?, beklenen_etki?}`,
   `POST /api/oneri/uygulandi` `{id, tarih?, not?}`, `GET /api/oneri/cikti?id=` (yalnız `cikti/` altındaki .md), `GET /api/aylik`.
 
+## B2B / HORECA teklif sistemi (Faz 5)
+`teklif.py` ve `on-yuz/teklif.html` (`http://127.0.0.1:8796/teklif.html`): otel/restoran/şirket için fiyat teklifini **kod** hesaplar,
+ajan (`linkedin-b2b`, `iletisim-destek`) yalnız teklif mailini yazar. Teklifi göndermek kullanıcıdadır; sistem göndermez.
+- **Politika:** `cp veri/teklif.example.json veri/teklif.json` ve kendi B2B politikanı yaz: `hedef_marj_b2b`, `min_marj_b2b`, adet
+  `kademeler`, isteğe bağlı elle `fiyat_listesi`, `kargo` tarifesi, geçerlilik/teslim/ödeme metinleri. **Dosya yoksa teklif hazırlanmaz**;
+  örnekteki rakamlar bilerek kullanılmaz (tahmin yok).
+- **Fiyat (TL, KDV hariç):** liste = elle fiyat ya da `(maliyet+ambalaj)/(1-hedef_marj)`; adet kademesine göre iskonto, ama iskontolu
+  fiyat `(maliyet+ambalaj)/(1-min_marj)` altına **inmez** (otomatik sınır). Formda "ekstra iskonto" elle karardır: alt sınırın altına
+  düşerse sınırlanmaz, iç analizde uyarı verir. Maliyeti boş (ve elle fiyatı olmayan) ya da KDV'si boş ya da katalogda olmayan ürüne
+  teklif hazırlanmaz; neyin eksik olduğu yazılır. Kargo yalnız tarife ve desi varsa hesaplanır; yoksa "ayrıca bildirilir".
+- **Çıktılar** (`cikti/teklifler/`, git'e girmez): `T-<tarih>-<no>-<müşteri>.html` (yazdırıp PDF yap) ve `.md` = **müşteri kopyası: maliyet ve marj
+  YOK** (testle doğrulanır, HTML kaçışlıdır); `T-<tarih>-<no>-ic.md` = iç analiz (satır marjları, alt sınır uyarısı, stok yetersizliği).
+- CLI: `python teklif.py --istek istek.json` (`{"musteri","yetkili","kalemler":[{"sku","adet"}],"not","ekstra_iskonto"}`), `--liste`.
+  API: `GET /api/teklif/katalog` (maliyetsiz), `POST /api/teklif`, `GET /api/teklifler`, `GET /api/teklif/dosya?no=&tur=musteri|md|ic`.
+- Henüz yapılmayanlar (karar ve veri gerektirir): yeni kanallar (Çiçeksepeti vb.), Google Shopping ürün beslemesi, e-posta pazarlaması
+  (müşteri listesi/İYS izni gerekir; bu sürümde müşteri verisi toplanmaz).
+
 ## Güvenlik notları
 - **Yalnız `127.0.0.1`.** `Host` ve `Origin` başlıkları yalnız localhost/127.0.0.1 kabul edilir (DNS rebinding ve
   başka sitelerden istek atılmasına karşı). Sunucuyu `0.0.0.0`'a açma, ağa yayınlama.

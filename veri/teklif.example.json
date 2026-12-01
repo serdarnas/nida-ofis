@@ -1,0 +1,26 @@
+{
+  "_not": "Kopyala: veri/teklif.example.json -> veri/teklif.json (git'e girmez). Tutarlar TL, KDV HARİÇ. Hiçbir fiyat/maliyet TAHMİN EDİLMEZ: maliyeti boş ürüne (ve elle fiyat girilmemişse) teklif hazırlanmaz. Aşağıdaki oranlar ÖRNEKTİR; kendi B2B politikanı yaz.",
+  "hedef_marj_b2b": 0.18,
+  "min_marj_b2b": 0.10,
+  "kademeler": [
+    {"min_adet": 1, "iskonto": 0.0},
+    {"min_adet": 12, "iskonto": 0.03},
+    {"min_adet": 48, "iskonto": 0.06},
+    {"min_adet": 120, "iskonto": 0.10}
+  ],
+  "fiyat_listesi": {},
+  "_fiyat_listesi_ornegi": {"NZ-YAG-EH-5L": 1150.0},
+  "kargo": {"kdv_orani": 20, "ucretsiz_esik_tl": null, "tarife": [], "aciklama": "Nakliye bedeli sipariş onayında ayrıca bildirilir."},
+  "_kargo_tarife_ornegi": [[30, 250.0], [100, 450.0]],
+  "gecerlilik_gun": 15,
+  "teslim": "Sipariş ve ödeme onayından sonra 2-3 iş günü içinde kargoya verilir.",
+  "odeme": "Banka havalesi / EFT. Hesap bilgileri sipariş onayında iletilir.",
+  "sirket": {
+    "unvan": "Olive Edremit Zeytincilik San. ve Tic. Ltd. Şti.",
+    "marka": "Nida Zeytin",
+    "eposta": "olive@nidazeytin.com",
+    "telefon": "+90 542 52 34 102",
+    "web": "https://www.nidazeytin.com/"
+  },
+  "dipnot": "Fiyatlar KDV hariçtir; teklif geçerlilik süresince ve stoklarla sınırlı geçerlidir."
+}
