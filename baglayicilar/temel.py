@@ -1,6 +1,6 @@
 """Pazaryeri bağlayıcılarının ortak, kanaldan bağımsız parçaları (yalnız stdlib).
 
-- HttpIstemci: yalnız GET, https + host beyaz listesi, yeniden deneme, sır sızdırmayan hata mesajı
+- HttpIstemci: GET; POST yalnız açıkça izinli (host, yol) çiftlerine (token / salt-okuma sorgusu), https + host beyaz listesi, yeniden deneme, sır sızdırmayan hata mesajı
 - yaz: atomik JSON yazımı
 - katalog_oku / ozet_uret: veri/urunler.csv ile birleşik, kodla hesaplanan özet (model hesap yapmaz)
 """
@@ -34,15 +34,19 @@ class BaglayiciHatasi(Exception):
 class HttpIstemci:
     """Yalnız GET yapan ince HTTP istemcisi. `http_al` testlerde sahte API ile değiştirilir."""
 
-    def __init__(self, izinli_hostlar, basliklar, http_al=None, uyku=time.sleep):
+    def __init__(self, izinli_hostlar, basliklar, http_al=None, uyku=time.sleep, izinli_post=()):
+        """izinli_post: {(host, yol)}: yalnız bu uçlara POST atılabilir (salt-okuma sorguları ve token alma).
+        Mağazayı değiştiren hiçbir uç buraya konmaz; liste dışı POST kodda reddedilir."""
         self._izinli = set(izinli_hostlar)
+        self._izinli_post = set(izinli_post)
         self._basliklar = dict(basliklar)
         self._http_al = http_al or self._gercek_http
         self._uyku = uyku
 
     @staticmethod
-    def _gercek_http(url, basliklar):
-        istek = urllib.request.Request(url, headers=basliklar, method="GET")
+    def _gercek_http(url, basliklar, govde=None):
+        istek = urllib.request.Request(url, headers=basliklar, data=govde,
+                                       method="GET" if govde is None else "POST")
         with urllib.request.urlopen(istek, timeout=ZAMAN_ASIMI) as yanit:
             return yanit.status, yanit.read()
 
@@ -51,16 +55,30 @@ class HttpIstemci:
         ayrik = urllib.parse.urlparse(url)
         if ayrik.scheme != "https" or ayrik.hostname not in self._izinli:
             raise BaglayiciHatasi("beklenmeyen host")
+        return self._istek(url, etiket, self._basliklar, None)
+
+    def post_url(self, url, govde, icerik_tipi, etiket, basliklar=None):
+        """Yalnız `izinli_post` listesindeki (host, yol) uçlarına POST. `govde` bytes."""
+        ayrik = urllib.parse.urlparse(url)
+        if ayrik.scheme != "https" or (ayrik.hostname, ayrik.path) not in self._izinli_post:
+            raise BaglayiciHatasi("POST bu uca izinli değil")
+        b = {**(self._basliklar if basliklar is None else basliklar), "Content-Type": icerik_tipi}
+        return self._istek(url, etiket, b, govde)
+
+    def _istek(self, url, etiket, basliklar, govde):
         for deneme in range(1, MAKS_DENEME + 1):
             try:
-                kod, govde = self._http_al(url, self._basliklar)
+                if govde is None:
+                    kod, yanit = self._http_al(url, basliklar)
+                else:
+                    kod, yanit = self._http_al(url, basliklar, govde)
             except urllib.error.HTTPError as e:
-                kod, govde = e.code, b""
+                kod, yanit = e.code, b""
             except (urllib.error.URLError, TimeoutError, OSError):
-                kod, govde = 0, b""
+                kod, yanit = 0, b""
             if kod == 200:
                 try:
-                    return json.loads(govde.decode("utf-8"))
+                    return json.loads(yanit.decode("utf-8"))
                 except (ValueError, UnicodeDecodeError) as e:
                     raise BaglayiciHatasi(f"{etiket}: yanıt JSON değil") from e
             if kod in (401, 403):

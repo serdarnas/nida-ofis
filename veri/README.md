@@ -26,8 +26,10 @@ python baglayicilar/hepsiburada.py          # son 14 gün + listeleme + bekleyen
 python baglayicilar/hepsiburada.py --sema   # canlı yanıtın yalnız ALAN ADLARI (değer yok): alan uyuşmazlığı teşhisi
 python baglayicilar/n11.py                  # son 14 gün sipariş paketleri + ürünler (soru servisi SOAP: çekilmez)
 python baglayicilar/n11.py --sema           # yalnız alan adları/tipler
+python baglayicilar/pazarama.py             # DOĞRULANMAMIŞ uçlar: önce --sema ile yanıt şeklini gör
+python baglayicilar/pazarama.py --sema
 python -m unittest discover -s testler -v    # bağlayıcı testleri (ağ gerekmez)
 ```
 Çıktı `veri/trendyol/` altına yazılır: `ozet.json` (ajanın ilk okuyacağı özet), `siparisler.json`, `urunler.json`, `sorular.json`.
-Gerekli `.env` anahtarları: Trendyol için `TRENDYOL_SATICI_ID`, `TRENDYOL_API_KEY`, `TRENDYOL_API_SECRET`; N11 için `N11_API_KEY`, `N11_API_SECRET` (panel: Hesabım > API Hesapları); Hepsiburada için `HEPSIBURADA_MERCHANT_ID` (UUID), `HEPSIBURADA_SERVIS_ANAHTARI`, `HEPSIBURADA_KULLANICI_ADI`.
+Gerekli `.env` anahtarları: Trendyol için `TRENDYOL_SATICI_ID`, `TRENDYOL_API_KEY`, `TRENDYOL_API_SECRET`; N11 için `N11_API_KEY`, `N11_API_SECRET` (panel: Hesabım > API Hesapları); Pazarama için `PAZARAMA_CLIENT_ID`, `PAZARAMA_CLIENT_SECRET`; Hepsiburada için `HEPSIBURADA_MERCHANT_ID` (UUID), `HEPSIBURADA_SERVIS_ANAHTARI`, `HEPSIBURADA_KULLANICI_ADI`.
 Bağlayıcı yalnız GET yapar; müşteri adı/adres/telefon dosyalara yazılmaz.

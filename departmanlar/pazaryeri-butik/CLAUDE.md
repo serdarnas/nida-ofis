@@ -22,5 +22,6 @@
 - N11 verisi `../../veri/n11/` altındadır (salt okuma bağlayıcısı üretir): önce `ozet.json`, sonra `siparisler.json`, `urunler.json`. Maliyet ve katalog: `../../veri/urunler.csv`. Şema Trendyol/Hepsiburada ile aynıdır; kanal karşılaştırması yap.
 - `ozet.json` yoksa ya da `olusturma` 2 günden eskiyse "Veri eski/yok" uyarısı yaz ve kullanıcıdan `python baglayicilar/n11.py` çalıştırmasını iste. `kaynak_hatalari` doluysa o kaynağı güvenilir sayma.
 - N11 soruları çekilmez (`bekleyen_soru` null, `desteklenmeyen.soru`): soru sayısı uydurma, "panelden kontrol edilmeli" de.
-- Pazarama, PttAVM ve Akıllı Esnaf için henüz bağlayıcı yok; o kanallarda "veri yok, tahmin" etiketiyle çalış.
+- Pazarama verisi `../../veri/pazarama/` altındadır (aynı şema). Bu bağlayıcının uçları resmi belgeyle doğrulanmadı: `ozet.json` boş/hatalıysa (`kaynak_hatalari`) ya da sipariş durumları sayısal koddaysa (notta uyarı) o sayılara güvenme, açıkça belirt. Pazarama soruları çekilmez (`bekleyen_soru` null).
+- PttAVM ve Akıllı Esnaf için henüz bağlayıcı yok; o kanallarda "veri yok, tahmin" etiketiyle çalış.
 - Rakamları `ozet.json`'dan al, kendin hesaplama. Maliyeti boş SKU için marj verme, "Eksik veri" olarak listele. Müşteri verisi dosyalarda yoktur; çıktıya yazma.
