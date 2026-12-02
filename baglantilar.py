@@ -11,8 +11,10 @@ GÜVENLİK TASARIMI (sırlar):
 - Sunucu ağa açıksa (loopback değil) formdan sır yazılamaz: ortam değişkeni olarak tanımlayın (Coolify vb.).
 - Test sondası yalnız OKUMA yapar (kanalın tek kayıtlık liste ucu); POST yalnız token alma gibi izinli uçlarda.
 """
+import json
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -237,3 +239,41 @@ def test(kanal, ortam=None, http_al=None, uyku=time.sleep):
     except Exception as e:  # beklenmeyen: mesajı arındırıp bildir
         return {"kanal": kanal, "durum": "hata", "mesaj": f"{type(e).__name__}: {_arindir(str(e), ortam)}"}
     return {"kanal": kanal, "durum": "tamam", "mesaj": "Bağlantı çalışıyor: kimlik kabul edildi ve yanıt alındı.", "yanit_turu": type(yanit).__name__}
+
+
+# ---------- ilk veriyi çek ----------
+
+CEKIM_ZAMAN_ASIMI = 240
+OZET_ALANLARI = ("olusturma", "siparis_paketi", "gecerli_paket", "iptal_paket", "iade_paket", "gecerli_ciro_tl", "bekleyen_soru")
+
+
+def _calistir(komut, zaman_asimi, ortam):
+    try:
+        s = subprocess.run(komut, cwd=KOK, capture_output=True, text=True, timeout=zaman_asimi, env=ortam)
+        return s.returncode, (s.stdout + s.stderr)[-300:]
+    except (subprocess.TimeoutExpired, OSError) as e:
+        return -1, type(e).__name__
+
+
+def cek(kanal, ortam=None, calistir=_calistir, veri_kok=None):
+    """Kanal bağlayıcısını bir kez çalıştırır (salt okuma) ve veri/<kanal>/ozet.json'dan yalnız sayıları döndürür."""
+    if kanal not in KANALLAR:
+        raise BaglantiHatasi("Bilinmeyen kanal.")
+    ortam = os.environ if ortam is None else ortam
+    eksik = [a["etiket"] for a in KANALLAR[kanal]["alanlar"] if a["zorunlu"] and not str(ortam.get(a["anahtar"], "")).strip()]
+    if eksik:
+        return {"kanal": kanal, "durum": "anahtar_eksik", "mesaj": "Önce şu alanları kaydedin: " + ", ".join(eksik) + "."}
+    betik = os.path.join(KOK, "baglayicilar", f"{kanal}.py")
+    kod, cikti = calistir([sys.executable, betik], CEKIM_ZAMAN_ASIMI, dict(ortam))
+    if kod != 0:
+        return {"kanal": kanal, "durum": "hata", "mesaj": "Çekim başarısız: " + _arindir(cikti, ortam) + " — önce \"Bağlantıyı test et\" deneyin."}
+    yol = os.path.join(veri_kok or os.path.join(KOK, "veri"), kanal, "ozet.json")
+    try:
+        with open(yol, encoding="utf-8") as f:
+            oz = json.load(f)
+    except (OSError, ValueError):
+        return {"kanal": kanal, "durum": "hata", "mesaj": "Çekim bitti ama özet dosyası okunamadı."}
+    sayilar = {k: oz[k] for k in OZET_ALANLARI if k in oz}
+    sayilar["urun_sorunlu"] = len(oz.get("onaysiz_urun") or [])
+    sayilar["dusuk_stok"] = len(oz.get("dusuk_stok") or [])
+    return {"kanal": kanal, "durum": "tamam", "mesaj": "Veri çekildi (yalnız okuma). Sayılar Durum panelinde görünür.", "ozet": sayilar}

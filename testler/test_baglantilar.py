@@ -218,6 +218,40 @@ class TestSondasi(Temel):
         self.assertEqual(json.loads(gorulen[0][1])["limit"], 1)
 
 
+class CekTesti(Temel):
+    def hazirla(self):
+        for a in b.KANALLAR["trendyol"]["alanlar"]:
+            if a["zorunlu"]:
+                self.ortam[a["anahtar"]] = "123" if a["bicim"] == "rakam" else SIR1
+
+    def test_anahtar_eksik_calistirmaz(self):
+        cagri = []
+        r = b.cek("trendyol", self.ortam, calistir=lambda *a: cagri.append(1), veri_kok=self.kok)
+        self.assertEqual((r["durum"], cagri), ("anahtar_eksik", []))
+
+    def test_basarili_yalniz_sayilar(self):
+        self.hazirla()
+        os.makedirs(os.path.join(self.kok, "trendyol"))
+        with open(os.path.join(self.kok, "trendyol", "ozet.json"), "w", encoding="utf-8") as f:
+            json.dump({"siparis_paketi": 5, "gecerli_paket": 4, "iptal_paket": 1, "iade_paket": 0, "gecerli_ciro_tl": 99.5, "bekleyen_soru": 2,
+                       "onaysiz_urun": ["a"], "dusuk_stok": [{"sku": "x"}, {"sku": "y"}], "en_cok_satanlar": [{"sku": "gizli"}]}, f)
+        r = b.cek("trendyol", self.ortam, calistir=lambda k, t, o: (0, ""), veri_kok=self.kok)
+        self.assertEqual((r["durum"], r["ozet"]["gecerli_paket"], r["ozet"]["dusuk_stok"], r["ozet"]["urun_sorunlu"]), ("tamam", 4, 2, 1))
+        self.assertNotIn("en_cok_satanlar", r["ozet"])
+
+    def test_hata_sirri_sizdirmaz(self):
+        self.hazirla()
+        r = b.cek("trendyol", self.ortam, calistir=lambda k, t, o: (1, f"patladi {SIR1}"), veri_kok=self.kok)
+        self.assertEqual(r["durum"], "hata")
+        self.assertNotIn(SIR1, r["mesaj"])
+
+    def test_ozet_yoksa_hata_ve_bilinmeyen_kanal(self):
+        self.hazirla()
+        self.assertEqual(b.cek("trendyol", self.ortam, calistir=lambda k, t, o: (0, ""), veri_kok=self.kok)["durum"], "hata")
+        with self.assertRaises(b.BaglantiHatasi):
+            b.cek("yok", self.ortam)
+
+
 class ApiTesti(Temel):
     def setUp(self):
         super().setUp()
@@ -277,6 +311,11 @@ class ApiTesti(Temel):
         self.assertEqual((kod, j["durum"]), (200, "anahtar_eksik"))                      # anahtar yok: ağ isteği atılmaz
         self.assertEqual(self.istek("/api/baglantilar/test", {"kanal": "yok"})[0], 422)
         self.assertEqual(self.istek("/api/baglantilar/test", {})[0], 422)
+
+    def test_cek_ucu_anahtar_yokken_calismaz(self):
+        kod, j, _ = self.istek("/api/baglantilar/cek", {"kanal": "n11"})
+        self.assertEqual((kod, j["durum"]), (200, "anahtar_eksik"))
+        self.assertEqual(self.istek("/api/baglantilar/cek", {"kanal": "yok"})[0], 422)
 
     def test_ag_acik_sunucuda_yazilamaz(self):
         with mock.patch.object(self.sunucu_mod, "HOST", "0.0.0.0"):

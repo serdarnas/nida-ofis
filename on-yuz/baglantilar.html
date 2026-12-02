@@ -65,8 +65,8 @@ function kart(k) {
     d.append(i); g.append(d); girdiler[a.anahtar] = i;
   });
   kutu.append(g);
-  const ey = el('div', 'eylem'); const kaydet = el('button', 'ana', 'Kaydet'); const test = el('button', null, 'Bağlantıyı test et'); const sil = el('button', 'sil', 'Bu kanalın anahtarlarını sil');
-  ey.append(kaydet, test, sil); kutu.append(ey);
+  const ey = el('div', 'eylem'); const kaydet = el('button', 'ana', 'Kaydet'); const test = el('button', null, 'Bağlantıyı test et'); const cek = el('button', null, 'İlk veriyi çek'); const sil = el('button', 'sil', 'Bu kanalın anahtarlarını sil');
+  ey.append(kaydet, test, cek, sil); kutu.append(ey);
   const sonuc = el('div'); kutu.append(sonuc);
   function sonucCiz(r) { sonuc.replaceChildren(); if (r) { const s = el('div', 'sonuc ' + r.durum, r.mesaj); sonuc.append(s); } }
   sonucCiz(sonuclar[k.kanal]);
@@ -81,6 +81,15 @@ function kart(k) {
     test.disabled = true; sonuc.replaceChildren(el('div', 'yardim', 'test ediliyor… (kimlik hatasında yeniden denemeler birkaç saniye sürebilir)'));
     try { const r = await api('/api/baglantilar/test', { kanal: k.kanal }); sonuclar[k.kanal] = r; sonucCiz(r); hataGoster(''); }
     catch (e) { sonuc.replaceChildren(); hataGoster(k.ad + ': ' + e.message); } finally { test.disabled = false; }
+  };
+  cek.onclick = async () => {
+    cek.disabled = true; sonuc.replaceChildren(el('div', 'yardim', 'veri çekiliyor… (birkaç dakika sürebilir)'));
+    try {
+      const r = await api('/api/baglantilar/cek', { kanal: k.kanal }); sonuclar[k.kanal] = r; sonucCiz(r);
+      if (r.ozet) { const o = r.ozet; sonuc.firstChild.textContent += '
+Sipariş paketi: ' + (o.siparis_paketi ?? '—') + ' · geçerli: ' + (o.gecerli_paket ?? '—') + ' · iptal: ' + (o.iptal_paket ?? '—') + ' · iade: ' + (o.iade_paket ?? '—') + ' · geçerli ciro: ' + (o.gecerli_ciro_tl ?? '—') + ' TL · bekleyen soru: ' + (o.bekleyen_soru ?? '—') + ' · düşük stok: ' + o.dusuk_stok; }
+      hataGoster('');
+    } catch (e) { sonuc.replaceChildren(); hataGoster(k.ad + ': ' + e.message); } finally { cek.disabled = false; }
   };
   sil.onclick = async () => {
     if (!confirm(k.ad + ' için kayıtlı tüm anahtarlar .env dosyasından silinecek. Emin misiniz?')) return;

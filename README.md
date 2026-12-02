@@ -333,3 +333,4 @@ Ofis menüsündeki **Bağlantılar** sekmesi (`/baglantilar.html`) pazaryeri ana
 - **Yaz-yalnız:** girilen değer bir daha ekrana/API'ye dönmez; alan yalnız "dolu" der. Boş bırakılan alan değişmez. Başka satırlar ve yorumlar korunur.
 - **Güvenlik:** yalnız izinli anahtar adları; satır sonu/kontrol karakteri/tırnakla başlayan değer reddedilir; sunucu ağa açıksa (`OFIS_HOST` loopback değil) yazma kapalıdır. `.env` yedeğe ve git'e girmez.
 - **Bağlantıyı test et:** kanal başına tek bir salt-okuma isteği atar; sonucu "tamam / kimlik hatası / uç bulunamadı / ağ hatası / anahtar eksik" diye açıkça söyler. Hata mesajlarından anahtarlar maskelenir. Canlı mağazaya yazmaz.
+- **İlk veriyi çek (Faz 12):** test "tamam" olunca aynı kartta bağlayıcı bir kez çalışır (salt okuma) ve yalnız sayıları gösterir: sipariş paketi, iptal/iade, ciro, bekleyen soru, düşük stok. Ayrıntı Durum panelinde. `POST /api/baglantilar/cek`.

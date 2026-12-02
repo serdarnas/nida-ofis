@@ -611,6 +611,11 @@ class Isleyici(SimpleHTTPRequestHandler):
                     return self._json(200, baglantilar.test(str(veri.get("kanal") or "")))
                 except baglantilar.BaglantiHatasi as e:
                     raise IstekHatasi(422, str(e))
+            if yol == "/api/baglantilar/cek":
+                try:
+                    return self._json(200, baglantilar.cek(str(veri.get("kanal") or "")))
+                except baglantilar.BaglantiHatasi as e:
+                    raise IstekHatasi(422, str(e))
             if yol in ("/api/kurulum/katalog", "/api/kurulum/analiz", "/api/kurulum/teklif"):
                 try:
                     if yol.endswith("/katalog"):
