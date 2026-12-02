@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
 import oneriler  # noqa: E402
 import teklif  # noqa: E402
+import yedek  # noqa: E402
 import zamanlayici  # noqa: E402
 
 KOK = ortak.KOK
@@ -94,6 +95,10 @@ def kurulum(kok, ortam, simdi):
     ayarlar.append({"id": "zamanlayici", "ad": "Zamanlayıcı", "tamam": bool(z.get("etkin")) and var,
                     "ayrinti": ("etkin" if z.get("etkin") else "kapalı") + (", model görevleri açık" if z["model_gorevleri"]["etkin"] else ", yalnız öneri modu"),
                     "adim": "zamanlama.example.json'ı zamanlama.json olarak kopyalayıp \"etkin\": true yapın (önce yalnız öneri modunda birkaç gün bırakın)."})
+    y = yedek.son_yedek(kok, simdi=simdi)
+    ayarlar.append({"id": "yedek", "ad": "Yedek (gerçek veri git'te değil)", "tamam": bool(y["var"] and y["yas_saat"] is not None and y["yas_saat"] <= 24 * 7),
+                    "ayrinti": (f"son yedek {y['yas_saat']:.0f} saat önce ({y['adet']} yedek)" if y["var"] else "hiç yedek yok"),
+                    "adim": "`python yedek.py` çalıştırın (maliyet, politika, karar defteri ve hafıza zip'e alınır; .env dahil değildir). Zamanlayıcı açıksa günlük otomatik yapılır."})
     return {"maddeler": ayarlar, "tamam": sum(1 for m in ayarlar if m["tamam"]), "toplam": len(ayarlar), "katalog": k}
 
 

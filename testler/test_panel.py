@@ -64,12 +64,23 @@ class ToplayiciTesti(Temel):
         self.yaz("veri/analiz.json", {"komisyon_orani": {"trendyol": 18}, "kargo_tarifesi": {"trendyol": [[1, 45]]}})
         self.yaz("veri/teklif.json", {"hedef_marj_b2b": 0.2, "min_marj_b2b": 0.1})
         self.yaz("zamanlama.json", {"etkin": True})
+        self.yaz("yedekler/ofis-yedek-20261130-110000.zip", "x")
         d = self.durum({"TRENDYOL_SATICI_ID": "1", "TRENDYOL_API_KEY": "k", "TRENDYOL_API_SECRET": SIR, "OZON_CLIENT_ID": "x"})
         k = {m["id"]: m for m in d["kurulum"]["maddeler"]}
-        self.assertTrue(all(k[i]["tamam"] for i in ("katalog", "maliyet", "stok", "analiz_ayar", "teklif_ayar", "api", "zamanlayici")))
+        self.assertTrue(all(k[i]["tamam"] for i in ("katalog", "maliyet", "stok", "analiz_ayar", "teklif_ayar", "api", "zamanlayici", "yedek")))
         self.assertEqual(d["kurulum"]["tamam"], d["kurulum"]["toplam"])
         self.assertIn("trendyol: dolu", k["api"]["ayrinti"])
         self.assertIn("ozon: boş", k["api"]["ayrinti"])                              # yarım anahtar seti dolu sayılmaz
+
+    def test_yedek_maddesi(self):
+        m = lambda: {x["id"]: x for x in self.durum()["kurulum"]["maddeler"]}["yedek"]  # noqa: E731
+        self.assertEqual((m()["tamam"], m()["ayrinti"]), (False, "hiç yedek yok"))
+        self.yaz("yedekler/ofis-yedek-20261120-100000.zip", "x")                          # 11 gün önce: eski
+        self.assertFalse(m()["tamam"])
+        self.assertIn("python yedek.py", m()["adim"])
+        self.yaz("yedekler/ofis-yedek-20261201-090000.zip", "x")                          # 3 saat önce
+        self.assertTrue(m()["tamam"])
+        self.assertIn("son yedek 3 saat önce (2 yedek)", m()["ayrinti"])
 
     def test_kurulum_eksikleri_yapilacak_adimiyla(self):
         self.katalog(10, maliyetli=2)

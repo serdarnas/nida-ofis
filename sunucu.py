@@ -27,6 +27,7 @@ import oneriler  # noqa: E402
 import teklif  # noqa: E402
 import panel  # noqa: E402
 import kurulum  # noqa: E402
+import yedek  # noqa: E402
 from baglayicilar import temel as baglayici_temel  # noqa: E402
 
 HOST = os.environ.get("OFIS_HOST", "127.0.0.1")
@@ -718,7 +719,7 @@ def main():
     KOPRU.baslat()
     if os.environ.get("OFIS_ZAMANLAYICI", "1") != "0":
         # Ayar her turda yeniden okunur; zamanlama.json'da etkin:false ise tik yalnız saat bakar (0 model, 0 ağ).
-        zamanlayici.Zamanlayici(gorev_baslat=gorev_baslat).baslat()
+        zamanlayici.Zamanlayici(gorev_baslat=gorev_baslat, yedek_fn=yedek.olustur).baslat()
     sunucu.serve_forever()
 
 

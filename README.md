@@ -245,6 +245,17 @@ ajan (`linkedin-b2b`, `iletisim-destek`) yalnız teklif mailini yazar. Teklifi g
   IBAN/hesap numarası benzeri içerik reddedilir; teklif politikası yazılmadan önce `teklif.py`'nin kendi doğrulamasından geçer. Sunucu ağa açıksa parola korumasıyla birlikte korunur.
 - API: `GET/POST /api/kurulum/katalog|analiz|teklif` (hatalı girdi `422`, katalog yoksa `409`).
 
+## Yedek ve tek tıkla başlatma (`yedek.py`, `baslat.bat`)
+- **Yedek:** maliyet/stok tablosu, marj ve teklif politikası, karar defteri, sipariş defteri, ajan hafızası, indirdiğin panel raporları ve müşteri teklifleri **git'e girmediği
+  için** yalnız bu bilgisayardadır. `python yedek.py` bunları `yedekler/ofis-yedek-<tarih>.zip` içine alır (son 10 yedek tutulur; `yedekler/` git'e girmez).
+  **`.env` (API anahtarları, parolalar) yedeğe girmez:** parola yöneticisinde saklayın. Zamanlayıcı açıksa günlük otomatik yedeklenir; durum paneli son yedeğin yaşını gösterir
+  (7 günden eskiyse uyarır). Yeniden üretilebilen veriler (pazaryeri çekimleri, analiz/denetim çıktıları) yedeklenmez.
+- **Geri yükleme:** `python yedek.py --geri yedekler/<yedek>.zip` yalnız PLAN gösterir (yeni/değişecek/aynı dosyalar), hiçbir şey yazmaz; `--onayla` ile uygular ve ezilecek
+  dosyaları önce `yedekler/geri-yukleme-<tarih>/` altına kopyalar. Her dosyanın SHA-256'sı manifestle doğrulanır; yalnız izinli yollar yazılır (`../`, mutlak yol, `.env` reddedilir).
+- **Başlatıcı:** `baslat.bat` (çift tıkla) sunucu çalışmıyorsa başlatır ve durum panelini tarayıcıda açar; zaten çalışan bir sunucu varsa ikincisini başlatmaz, onu açar.
+  `powershell -File baslat.ps1 -Sayfa kurulum.html` farklı bir sayfayı açar, `-Sessiz` tarayıcı açmaz. Python yüklü değilse nasıl kurulacağını söyler; sunucu başlamazsa
+  `python sunucu.py` ile hatayı görmeniz gerektiğini yazar.
+
 ## Güvenlik notları
 - **Yalnız `127.0.0.1`.** `Host` ve `Origin` başlıkları yalnız localhost/127.0.0.1 kabul edilir (DNS rebinding ve
   başka sitelerden istek atılmasına karşı). Sunucuyu `0.0.0.0`'a açma, ağa yayınlama.

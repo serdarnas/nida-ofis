@@ -400,7 +400,7 @@ def _varsayilan_calistir(komut, zaman_asimi):
 class Zamanlayici:
     def __init__(self, ayar_fn=ayar_yukle, gorev_baslat=None, olay_yaz=ortak.olay_yaz, calistir=_varsayilan_calistir,
                  simdi_fn=datetime.now, veri_kok=None, durum_dosyasi=None, gunluk_dizin=None, ortam=None,
-                 oneri_dizin=None, aylik_dizin=None, katalog=None, hafizaya=True):
+                 oneri_dizin=None, aylik_dizin=None, katalog=None, hafizaya=True, yedek_fn=None):
         self.ayar_fn, self.gorev_baslat, self.olay_yaz = ayar_fn, gorev_baslat, olay_yaz
         self.calistir, self.simdi_fn = calistir, simdi_fn
         self.veri_kok = veri_kok or VERI_KOK
@@ -408,6 +408,7 @@ class Zamanlayici:
         self.gunluk_dizin = gunluk_dizin or GUNLUK_DIZIN
         self.ortam = ortam if ortam is not None else os.environ
         self.oneri_dizin, self.katalog, self.hafizaya = oneri_dizin, katalog, hafizaya
+        self.yedek_fn = yedek_fn        # None: otomatik yedek kapalı (sunucu yedek.olustur'u verir)
         self.aylik_dizin = aylik_dizin or os.path.join(ortak.CIKTI_DIZINI, "aylik")
         self._durdur = threading.Event()
         self._kilit = threading.Lock()
@@ -562,6 +563,15 @@ class Zamanlayici:
                 bulgular = kurallari_degerlendir(ayar, simdi, self.veri_kok)
                 rapor["ozet"] = os.path.relpath(self.ozet_yaz(ayar, simdi, bulgular), KOK)
                 yapilan.append("ozet")
+            if self.yedek_fn and d.get("yedek_gun") != bugun:      # günde en çok bir kez, kodla, ağsız
+                try:
+                    yol = self.yedek_fn(simdi=simdi)
+                    d["yedek_gun"] = bugun
+                    rapor["yedek"] = os.path.basename(yol) if yol else "yedeklenecek dosya yok"
+                    self.olay_yaz({"tur": "zamanlayici", "alt": "yedek", "dosya": rapor["yedek"]})
+                except Exception as e:                            # yedek hatası çekim/özet akışını durdurmasın
+                    rapor["yedek"] = f"hata: {type(e).__name__}"
+                    self.olay_yaz({"tur": "zamanlayici", "alt": "hata", "detay": f"yedek: {type(e).__name__}: {str(e)[:100]}"})
             if rapor:
                 d["son_tik"] = simdi.isoformat(timespec="seconds")
                 self.durum_yaz(d)
