@@ -205,9 +205,58 @@ def durum(kok=None, ortam=None, simdi=None):
     kok = kok or KOK
     ortam = ortam if ortam is not None else os.environ
     simdi = simdi or datetime.now()
-    return {"zaman": simdi.isoformat(timespec="seconds"), "kurulum": kurulum(kok, ortam, simdi), "kanallar": kanallar(kok, simdi),
+    d = {"zaman": simdi.isoformat(timespec="seconds"), "kurulum": kurulum(kok, ortam, simdi), "kanallar": kanallar(kok, simdi),
             "analiz": analiz_bolumu(kok), "finans": finans_bolumu(kok), "karar_defteri": karar_bolumu(kok), "teklifler": teklif_bolumu(kok),
             "site": site_bolumu(kok, simdi), "zamanlayici": zamanlayici_bolumu(kok, simdi), "bulgular": bulgular_bolumu(kok, simdi)}
+    try:
+        d["bugun"] = bugun(d)
+    except Exception as e:   # liste türetilemese de panel açılsın
+        d["bugun"] = {"hata": f"{type(e).__name__}: {str(e)[:120]}"}
+    return d
+
+
+def bugun(d, en_cok=7):
+    """Panel verisinden "bugün ne yapmalıyım" listesi: önem sırasıyla en çok `en_cok` iş. Yalnız d'deki sayaçlardan türetilir (ağ/dosya yok)."""
+    isler = []
+
+    def ekle(puan, baslik, neden, baglanti=None):
+        isler.append({"puan": puan, "baslik": baslik, "neden": neden, "baglanti": baglanti})
+
+    def g(x, *yol, varsayilan=None):
+        for k in yol:
+            if not isinstance(x, dict) or "hata" in x:
+                return varsayilan
+            x = x.get(k)
+        return varsayilan if x is None else x
+
+    analiz = d.get("analiz") or {}
+    zarar = g(analiz, "zarar", varsayilan=[])
+    if zarar:
+        ekle(100, f"{len(zarar)} üründe zarar var (ilk {min(len(zarar), 5)} listelendi)", "Net marjı negatif ürünlerin fiyatını gözden geçirin; fiyatı siz değiştirirsiniz.", "/panel.html")
+    yuksek = sum(1 for b in g(d.get("bulgular"), "ilk", varsayilan=[]) if b.get("onem") == "yuksek")
+    if yuksek:
+        ekle(90, f"{yuksek} yüksek önemli bulgu", "Kural eşiklerini aşan acil konular 'Dikkat gerektirenler' bölümünde.", "/panel.html")
+    bekleyen = g(d.get("karar_defteri"), "sayim", "bekliyor", varsayilan=0)
+    if bekleyen:
+        ekle(80, f"{bekleyen} öneri kararınızı bekliyor", "Onaylayın ya da reddedin; onayladıklarınızı kendiniz uygulayıp 'uygulandı' işaretleyin.", "/kararlar.html")
+    denetim = g(d.get("site"), "denetim", varsayilan={})
+    if g(denetim, "kirik_baglanti", varsayilan=0):
+        ekle(85, f"Sitede {denetim['kirik_baglanti']} kırık bağlantı", "Müşteri 404 görüyor; ilgili sayfayı düzeltin.", "/panel.html")
+    if g(denetim, "onem_sayimi", "yuksek", varsayilan=0):
+        ekle(70, f"Site denetiminde {denetim['onem_sayimi']['yuksek']} yüksek önemli bulgu", "Örn. bozuk yapılandırılmış veri ya da yorum; ayrıntı Site bölümünde.", "/panel.html")
+    if g(d.get("site"), "merchant", "bozuk_jsonld", varsayilan=0):
+        ekle(60, f"{d['site']['merchant']['bozuk_jsonld']} sayfada bozuk ürün verisi (JSON-LD)", "Google Shopping beslemesini etkiler.", "/panel.html")
+    dusuk = sum((k.get("dusuk_stok") or 0) for k in (d.get("kanallar") if isinstance(d.get("kanallar"), list) else []) if k.get("var"))
+    if dusuk:
+        ekle(65, f"{dusuk} üründe stok düşük", "Tedarik/dolum planını ve kanal stoklarını kontrol edin.", "/panel.html")
+    eski = [k["kanal"] for k in (d.get("kanallar") if isinstance(d.get("kanallar"), list) else []) if k.get("var") and k.get("tur") == "api" and (k.get("yas_saat") or 0) > 48]
+    if eski:
+        ekle(55, "Veri güncel değil: " + ", ".join(eski), "48 saatten eski; Bağlantılar'dan 'İlk veriyi çek' ya da zamanlayıcıyı açın.", "/baglantilar.html")
+    tamam_degil = [m for m in g(d.get("kurulum"), "maddeler", varsayilan=[]) if not m.get("tamam")]
+    for i, m in enumerate(tamam_degil[:3]):
+        ekle(50 - i, "Kurulum: " + m["ad"], m["adim"], m.get("baglanti"))
+    isler.sort(key=lambda x: -x["puan"])
+    return [{k: v for k, v in x.items() if k != "puan"} for x in isler[:en_cok]]
 
 
 def main():

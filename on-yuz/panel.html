@@ -48,6 +48,13 @@ function bolum(baslik, genis) { const s = el('section', genis ? 'genis' : ''); s
 function hataMi(b) { return b && b.hata; }
 function hataKutusu(s, b) { s.append(el('div', 'hata', 'Bu bölüm okunamadı: ' + b.hata)); return s; }
 
+function bugun(b) {
+  const s = bolum('Bugün yapılacaklar', true); if (hataMi(b)) return hataKutusu(s, b);
+  if (!b.length) { s.append(el('div', 'sol', 'Acil iş görünmüyor.')); return s; }
+  const ol = el('ol', 'liste');
+  b.forEach(x => { const li = el('li'); li.append(el('b', null, x.baslik), el('div', 'sol', x.neden + ' ')); if (x.baglanti) { const l = el('a', null, 'Aç →'); l.href = x.baglanti; li.lastChild.append(l); } ol.append(li); });
+  s.append(ol); return s;
+}
 function kurulum(k) {
   const s = bolum('Kurulum kontrol listesi'); if (hataMi(k)) return hataKutusu(s, k);
   s.append(el('div', 'sol', k.tamam + ' / ' + k.toplam + ' tamam'));
@@ -129,7 +136,7 @@ async function yukle() {
   try {
     const r = await fetch('/api/panel', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json();
     document.getElementById('zaman').textContent = new Date(d.zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
-    document.getElementById('kok').replaceChildren(kurulum(d.kurulum), bulgular(d.bulgular), kanallar(d.kanallar), karar(d.karar_defteri), analiz(d.analiz), finans(d.finans), site(d.site), teklifler(d.teklifler), zamanlayici(d.zamanlayici));
+    document.getElementById('kok').replaceChildren(bugun(d.bugun), kurulum(d.kurulum), bulgular(d.bulgular), kanallar(d.kanallar), karar(d.karar_defteri), analiz(d.analiz), finans(d.finans), site(d.site), teklifler(d.teklifler), zamanlayici(d.zamanlayici));
   } catch (e) { document.getElementById('kok').replaceChildren((() => { const s = bolum('Panel okunamadı', true); s.append(el('div', 'hata', e.message)); return s; })()); }
 }
 document.getElementById('yenile').onclick = yukle;

@@ -334,3 +334,6 @@ Ofis menüsündeki **Bağlantılar** sekmesi (`/baglantilar.html`) pazaryeri ana
 - **Güvenlik:** yalnız izinli anahtar adları; satır sonu/kontrol karakteri/tırnakla başlayan değer reddedilir; sunucu ağa açıksa (`OFIS_HOST` loopback değil) yazma kapalıdır. `.env` yedeğe ve git'e girmez.
 - **Bağlantıyı test et:** kanal başına tek bir salt-okuma isteği atar; sonucu "tamam / kimlik hatası / uç bulunamadı / ağ hatası / anahtar eksik" diye açıkça söyler. Hata mesajlarından anahtarlar maskelenir. Canlı mağazaya yazmaz.
 - **İlk veriyi çek (Faz 12):** test "tamam" olunca aynı kartta bağlayıcı bir kez çalışır (salt okuma) ve yalnız sayıları gösterir: sipariş paketi, iptal/iade, ciro, bekleyen soru, düşük stok. Ayrıntı Durum panelinde. `POST /api/baglantilar/cek`.
+
+## Bugün yapılacaklar (Faz 13)
+Durum panelinin en üstünde, tüm bölümlerden türetilen **önem sıralı en çok 7 iş** listelenir (zarar eden ürün, yüksek bulgu, kırık bağlantı, karar bekleyen öneri, düşük stok, eski veri, eksik kurulum). Yalnız panelin sayaçlarından hesaplanır (`panel.bugun`, `GET /api/panel` → `bugun`); ağ, model ya da yeni dosya okuması yoktur.
