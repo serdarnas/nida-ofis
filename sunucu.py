@@ -25,6 +25,7 @@ import evren_istemci  # noqa: E402
 import zamanlayici  # noqa: E402
 import oneriler  # noqa: E402
 import kuyruk  # noqa: E402
+import paket  # noqa: E402
 import yazma  # noqa: E402
 import teklif  # noqa: E402
 import panel  # noqa: E402
@@ -952,6 +953,26 @@ class Isleyici(SimpleHTTPRequestHandler):
             return self._json(200, {"teklifler": list(reversed(teklif.liste()))[:50]})
         if yol.path == "/api/teklif/dosya":
             return self._teklif_dosya(parse_qs(yol.query))
+        if yol.path in ("/api/paket", "/api/paket/indir"):
+            try:
+                p = paket.hazirla()
+            except baglayici_temel.BaglayiciHatasi as e:
+                return self._json(409, {"hata": str(e)})
+            if yol.path == "/api/paket":
+                return self._json(200, {**paket.ozet(p), "not": p["not"]})
+            qs = parse_qs(yol.query)
+            tur, kanal = (qs.get("tur") or [""])[0], (qs.get("kanal") or [""])[0]
+            veri_ = paket.csv_uret(tur, kanal, p) if re.fullmatch(r"[a-z0-9_]{1,30}", kanal) else None
+            if veri_ is None:
+                return self._json(404, {"hata": "bu tür/kanal için satır yok"})
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{tur}_{kanal}.csv"')
+            self.send_header("Content-Length", str(len(veri_)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(veri_)
+            return
         if yol.path == "/api/kuyruk":
             return self._json(200, {**kuyruk.yanit(), "yazma": yazma.durum(loopback=self._guvenli_kanal())})
         if yol.path == "/api/oneriler":

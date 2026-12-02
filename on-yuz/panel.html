@@ -73,6 +73,17 @@ function ortam(o) {
   o.uyarilar.forEach(u => s.append(el('div', 'hata', '⚠ ' + u.metin))); if (!o.uyarilar.length) s.append(el('div', 'sol', 'Ortamda sorun görünmüyor.'));
   return s;
 }
+function paketBolumu(p) {
+  const s = bolum('Güncelleme dosyaları (öneri)'); if (!p) { s.append(el('div', 'sol', 'yükleniyor…')); return s; }
+  if (p.hata) { s.append(el('div', 'sol', p.hata)); return s; }
+  s.append(el('div', 'sol', p.not));
+  const ul = el('ul', 'liste'); let n = 0;
+  [['stok', 'Stok'], ['fiyat', 'Fiyat']].forEach(([t, ad]) => Object.entries(p[t] || {}).forEach(([k, adet]) => { n++;
+    const li = el('li', null, ad + ' · ' + k + ': ' + adet + ' satır '); const a = el('a', null, 'CSV indir ↓'); a.href = '/api/paket/indir?tur=' + t + '&kanal=' + encodeURIComponent(k); li.append(a); ul.append(li); }));
+  if (n) s.append(ul); else s.append(el('div', 'sol', 'Önerilecek stok/fiyat farkı yok.'));
+  const e = (p.eksik || {}).ana_stok_bos_sku; if (e) s.append(el('div', 'sol', 'Ana stoğu boş ' + e + ' ürün için stok önerisi üretilemez: Kurulum → katalog tablosundan stok_adet girin.'));
+  return s;
+}
 function kurulum(k) {
   const s = bolum('Kurulum kontrol listesi'); if (hataMi(k)) return hataKutusu(s, k);
   s.append(el('div', 'sol', k.tamam + ' / ' + k.toplam + ' tamam'));
@@ -150,11 +161,13 @@ function zamanlayici(z) {
   s.append(el('div', 'sol', 'Son tur: ' + (z.son_tik_yas_saat == null ? 'henüz yok' : yas(z.son_tik_yas_saat) + ' önce') + ' · son günlük özet: ' + (z.son_gunluk_ozet || 'yok') + ' · bugün başlatılan model görevi: ' + z.bugun_model_gorevi));
   return s;
 }
+let paketVeri = null;
+fetch('/api/paket', { cache: 'no-store' }).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(x => { paketVeri = x.ok ? x.j : { hata: x.j.hata || 'okunamadı' }; yukle(); }).catch(() => { paketVeri = { hata: 'okunamadı' }; });
 async function yukle() {
   try {
     const r = await fetch('/api/panel', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json();
     document.getElementById('zaman').textContent = new Date(d.zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
-    document.getElementById('kok').replaceChildren(bugun(d.bugun), kurulum(d.kurulum), bulgular(d.bulgular), kanallar(d.kanallar), karar(d.karar_defteri), analiz(d.analiz), finans(d.finans), reklam(d.reklam), ortam(d.ortam), site(d.site), teklifler(d.teklifler), zamanlayici(d.zamanlayici));
+    document.getElementById('kok').replaceChildren(bugun(d.bugun), kurulum(d.kurulum), bulgular(d.bulgular), kanallar(d.kanallar), karar(d.karar_defteri), analiz(d.analiz), finans(d.finans), reklam(d.reklam), paketBolumu(paketVeri), ortam(d.ortam), site(d.site), teklifler(d.teklifler), zamanlayici(d.zamanlayici));
   } catch (e) { document.getElementById('kok').replaceChildren((() => { const s = bolum('Panel okunamadı', true); s.append(el('div', 'hata', e.message)); return s; })()); }
 }
 document.getElementById('yenile').onclick = yukle;

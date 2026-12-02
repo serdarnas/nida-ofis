@@ -378,3 +378,9 @@ Sistemin **tek yazan yeri** `yazma.py`'dir ve bilerek dardır. Varsayılan **kap
 
 ## Ortam sağlığı (Faz 20)
 Durum panelinde **Ortam (canlı sağlık)** bölümü ve "Bugün yapılacaklar"da ilgili uyarılar çıkar: çalışma şekli (yerel/ağa açık), parola var mı/yeterli mi, bağlantı https mi, **kalıcı veri diski** tanımlı ve yazılabilir mi, boş disk alanı, `.env`, LLM anahtarı, rapor maili (SMTP) ve sürüm (`SOURCE_COMMIT`). Yalnız dolu/boş bilgisi gösterilir; parola ve anahtar değerleri çıkmaz. Canlı kurulumun doğru olup olmadığını panelden görmek içindir.
+
+## Güncelleme dosyaları (Faz 21)
+Durum panelindeki **Güncelleme dosyaları (öneri)** bölümü (`GET /api/paket`, indirme `GET /api/paket/indir?tur=stok|fiyat&kanal=<kanal>`, ya da `python paket.py`) analiz bulgularından kanal başına **CSV** üretir; pazaryeri panelinin toplu güncelleme ekranına siz yüklersiniz, sistem canlı mağazaya yazmaz.
+- **Stok:** kanalı ana stoktan fazla gösterenler ve ana stok varken kanalda tükenenler; `en_fazla_stok` = ana stok (üst sınır; kanallar arası bölüşüm sizin kararınız). Ana stoğu boş ürün için satır çıkmaz.
+- **Fiyat:** hedef marjın altındaki ürünler; `hedef_fiyat` komisyon, kargo, maliyet, KDV ve hedef marjdan kodla hesaplanır; eksik veri varsa satır çıkmaz.
+- UTF-8 BOM + `;` ayırıcı (Türkçe Excel); ürün adlarındaki `=`/`+`/`-`/`@` ile başlayan hücreler formül enjeksiyonuna karşı kaçırılır.
