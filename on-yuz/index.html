@@ -162,6 +162,8 @@ h3.kucuk{font-family:"Space Grotesk",sans-serif;font-size:11px;font-weight:600;l
 /* sekme sayfaları */
 .sayfa{position:fixed;top:76px;left:22px;right:calc(var(--sag) + 32px);bottom:42px;padding:24px 26px;overflow:auto;z-index:4;display:none;background:rgba(255,250,243,.93)}
 .sayfa.acik{display:block;animation:gir .3s ease}
+.sayfa.cerceve{padding:0;overflow:hidden}
+.sayfa.cerceve iframe{display:block;width:100%;height:100%;border:0;border-radius:inherit;background:#f7f7f2}
 .sayfa h2{font-family:"Space Grotesk",sans-serif;font-size:26px;font-weight:700;letter-spacing:-.02em}
 .sayfa .alt{font-size:13px;color:var(--soluk);margin:4px 0 18px;line-height:1.45}
 .izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
@@ -231,6 +233,10 @@ td.sayi,th.sayi{text-align:right}
     <button data-sekme="odalar">Odalar</button>
     <button data-sekme="hafiza">Hafıza</button>
     <button data-sekme="maliyet">Maliyet</button>
+    <button data-sekme="durum" title="Kurulum durumu ve tüm sistemlerin özeti">Durum</button>
+    <button data-sekme="kurulum" title="Maliyet, stok, marj ve B2B politikası">Kurulum</button>
+    <button data-sekme="kararlar" title="Ajan önerilerini onayla, uygulandı işaretle, sonuçları gör">Kararlar</button>
+    <button data-sekme="teklif" title="B2B / HORECA fiyat teklifi">Teklif</button>
   </nav>
   <div class="bosluk"></div>
   <div class="hap"><span class="nokta" id="aktifNokta"></span><b id="aktif">0</b> ajan çalışıyor</div>
@@ -1736,11 +1742,20 @@ function panelYenile() {
 /* ---------- sekmeler ---------- */
 let aktifSekme = 'ofis';
 const sayfa = $('sayfa');
+const GOMULU_SAYFALAR = { durum: { ad: 'Durum paneli', yol: '/panel.html' }, kurulum: { ad: 'Kurulum', yol: '/kurulum.html' },
+  kararlar: { ad: 'Karar defteri', yol: '/kararlar.html' }, teklif: { ad: 'B2B teklif', yol: '/teklif.html' } };
 async function sekmeAc(ad) {
   aktifSekme = ad;
   document.querySelectorAll('#sekmeler button').forEach(b => b.classList.toggle('secili', b.dataset.sekme === ad));
   if (ad === 'ofis') { sayfa.classList.remove('acik'); return; }
   panelKapat();
+  const cerceve = GOMULU_SAYFALAR[ad];
+  sayfa.classList.toggle('cerceve', !!cerceve);
+  if (cerceve) {
+    if (DEMO) { sayfa.classList.remove('cerceve'); sayfa.replaceChildren(el('h2', null, cerceve.ad), el('p', 'alt', 'Demo modunda arka uç yok: bu sayfa yalnız gerçek sunucuyla çalışır (python sunucu.py).')); sayfa.classList.add('acik'); return; }
+    const f = el('iframe'); f.title = cerceve.ad; f.src = cerceve.yol;     // aynı kaynak: sayfa kendi başlığını gizler (gömülü mod)
+    sayfa.replaceChildren(f); sayfa.classList.add('acik'); return;
+  }
   const icerik = ad === 'odalar' ? odalarSayfasi() : ad === 'hafiza' ? await hafizaSayfasi() : maliyetSayfasi();
   if (aktifSekme !== ad) return;
   sayfa.replaceChildren(...icerik); sayfa.classList.add('acik');
@@ -1796,6 +1811,10 @@ function maliyetSayfasi() {
   return [el('h2', null, 'Maliyet'), el('p', 'alt', sayac.maliyet_notu || 'Ajanlar yalnız iş gelince çalışır; boştayken model çağrısı yok.'), ozet, tablo];
 }
 document.querySelectorAll('#sekmeler button').forEach(b => { b.onclick = () => { SES.tik(); sekmeAc(b.dataset.sekme); }; b.onmouseenter = () => SES.uzerinde(); });
+document.querySelectorAll('.ceo-kutu .bas a[href]').forEach(a => {
+  const ad = a.getAttribute('href') === '/panel.html' ? 'durum' : a.getAttribute('href') === '/kararlar.html' ? 'kararlar' : null;
+  if (ad) a.onclick = e => { e.preventDefault(); SES.tik(); sekmeAc(ad); };
+});
 
 /* ---------- kamera ---------- */
 let gecis = null;

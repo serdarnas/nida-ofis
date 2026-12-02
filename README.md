@@ -233,6 +233,10 @@ ajan (`linkedin-b2b`, `iletisim-destek`) yalnız teklif mailini yazar. Teklifi g
 - **Güvenlik:** API anahtarı, parola, IBAN gibi DEĞERLER okunmaz ve döndürülmez; ortam değişkenleri için yalnız "dolu/boş" bilgisi verilir (testle doğrulanır). Bir bölümün dosyası bozuksa
   yalnız o bölüm "okunamadı" der, panel çalışmaya devam eder. Sunucu ağa açıksa (`OFIS_HOST=0.0.0.0`) parola korumasıyla birlikte aynı şekilde korunur.
 
+## Ofis menüsü
+Üst menüde **Durum, Kurulum, Kararlar, Teklif** sekmeleri vardır: ilgili sayfalar ofisten çıkmadan, menünün içinde açılır (kendi başlıklarını gizleyen gömülü mod). Aynı sayfalar doğrudan da açılır
+(`/panel.html`, `/kurulum.html`, `/kararlar.html`, `/teklif.html`). Demo modunda (`?demo=1`) arka uç olmadığı için bu sekmeler bilgi mesajı gösterir.
+
 ## Kurulum sayfası (`kurulum.py`, `on-yuz/kurulum.html`)
 `http://127.0.0.1:8796/kurulum.html` (durum panelindeki kurulum maddelerinden "Aç →" bağlantısı da buraya götürür): CSV/JSON'u elle düzenlemek yerine formdan girersin.
 - **Ürünler:** `veri/urunler.local.csv` tablosu: birim maliyet, ambalaj maliyeti, desi, ana stok, min stok, KDV (ve hacim/ambalaj türü). Arama kutusu, boş maliyetler vurgulu,
