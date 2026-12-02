@@ -45,6 +45,18 @@ class Temel(unittest.TestCase):
             self.yaz(yol, ic)
 
 
+class GunlukTesti(Temel):
+    def test_yoksa_alir_tazeyse_almaz_eskiyse_yeniler(self):
+        self.doldur()
+        t0 = datetime(2026, 12, 1, 3, 0, 0)
+        self.assertTrue(y.gunluk_gerekirse(self.kok, simdi=t0))                       # hiç yedek yok -> alır
+        self.assertIsNone(y.gunluk_gerekirse(self.kok, simdi=t0 + timedelta(hours=5)))   # taze -> almaz
+        self.assertTrue(y.gunluk_gerekirse(self.kok, simdi=t0 + timedelta(hours=25)))    # 24 saatten eski -> yeniler
+
+    def test_yedeklenecek_dosya_yoksa_none(self):
+        self.assertIsNone(y.gunluk_gerekirse(self.kok, simdi=datetime(2026, 12, 1)))
+
+
 class YolTesti(unittest.TestCase):
     def test_varsayilan_kok_kalici_veri_koku(self):
         # Docker'da veri /app/data altındadır; yedek repo klasörüne bakarsa boş kalır ve yedekler redeploy'da silinir

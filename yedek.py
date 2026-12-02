@@ -132,6 +132,15 @@ def son_yedek(kok=None, hedef_dizin=None, simdi=None):
     return {"var": True, "yas_saat": round(yas, 1), "dosya": son["dosya"], "adet": len(l)}
 
 
+def gunluk_gerekirse(kok=None, simdi=None, saat=24):
+    """Son yedek `saat`ten eskiyse (ya da hiç yoksa) yeni yedek alır; zamanlayıcıdan BAĞIMSIZDIR (canlıda zamanlama.json yoktur).
+    Döner: oluşan zip yolu ya da None (yedek taze / yedeklenecek dosya yok)."""
+    s = son_yedek(kok, simdi=simdi)
+    if s["var"] and s["yas_saat"] is not None and s["yas_saat"] < saat:
+        return None
+    return olustur(kok, simdi=simdi)
+
+
 def _manifest_oku(z):
     try:
         m = json.loads(z.read("manifest.json").decode("utf-8"))

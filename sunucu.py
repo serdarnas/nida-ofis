@@ -1517,6 +1517,19 @@ def main():
 
     threading.Thread(target=_periyodik_otonom_takvim, name="otonom-takvim", daemon=True).start()
 
+    def _gunluk_yedek():
+        time.sleep(60)
+        while True:
+            try:
+                yol = yedek.gunluk_gerekirse()
+                if yol:
+                    ortak.olay_yaz({"tur": "zamanlayici", "alt": "yedek", "dosya": os.path.basename(yol)})
+            except Exception as e:     # yedek hatası ofisi durdurmaz
+                sys.stderr.write(f"Günlük yedek hatası: {e}\n")
+            time.sleep(1800)
+
+    threading.Thread(target=_gunluk_yedek, name="gunluk-yedek", daemon=True).start()
+
     sunucu, port = bos_port_ile_ac()
     with open(os.path.join(ortak.KOK, "port"), "w") as f:
         f.write(str(port))

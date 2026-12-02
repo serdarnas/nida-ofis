@@ -402,3 +402,6 @@ EVREN yolundaki ajanlar dosya okuyamadığı için `kosucu.evren_ile_kos` artık
 
 ## Parola kaba kuvvet koruması (Faz 28)
 `OFIS_PAROLA` açıkken bir istemci 10 dakikada 8 yanlış parola gönderirse 15 dakika `429` alır (engel süresince doğru parola da bekler). Başlıksız ilk istek (tarayıcının parola sorması) yanlış sayılmaz; doğru parola sayacı sıfırlar. İstemci, vekilin eklediği `X-Forwarded-For` son değeriyle ayrılır. Bellek içidir; sunucu yeniden başlayınca sıfırlanır. Not: `ajanlar.json`/`kopru.json` arayüzden değiştirilmez (repodan okunur), volume dışında kalmaları sorun değildir.
+
+## Zamanlayıcıdan bağımsız günlük yedek (Faz 29)
+Canlıda `zamanlama.json` yoktur (git dışı), zamanlayıcı kapalı kalır ve yedek yalnız ona bağlıydı: hiç yedek alınmıyordu. Sunucu artık 30 dakikada bir `yedek.gunluk_gerekirse()` çağırır: son yedek 24 saatten eskiyse (ya da hiç yoksa) kodla, ağsız yeni yedek alır; son 10 yedek tutulur.
