@@ -101,6 +101,21 @@ def katalog_listele(kok=None):
     return [{a: (r.get(a) or "") for a in alanlar} for r in satirlar]
 
 
+def katalog_olustur(kok=None, istemci=None):
+    """Siteden (herkese açık ürün XML'i) veri/urunler.local.csv'yi oluşturur/birleştirir: yeni SKU eklenir, mevcut satırda yalnız BOŞ
+    hücreler dolar; maliyet, ambalaj, stok ve elle girilen değerler değişmez. Yazmadan önce eski dosya yedeklenir. Anahtar gerekmez."""
+    from baglayicilar import site_xml
+    with _KILIT:
+        dizin = _veri(kok)
+        yedek_yolu = os.path.join(dizin, site_xml.YEREL_KATALOG)
+        _yedekle(yedek_yolu, kok)
+        try:
+            _, _, ozet = site_xml.calistir(istemci=istemci, dizin=os.path.join(dizin, "nidazeytin"), katalog_yaz=True, katalog_dizin=dizin)
+        except temel.BaglayiciHatasi as e:
+            raise KurulumHatasi(f"site ürün listesi alınamadı: {str(e)[:200]}") from e
+        return {k: ozet[k] for k in ("eklenen", "guncellenen", "degismeyen", "toplam")}
+
+
 _BASLIK_TAKMA = {
     "sku": "sku", "urunkodu": "sku", "stokkodu": "sku",
     "stok": "stok_adet", "stokadet": "stok_adet", "stokadedi": "stok_adet", "anastok": "stok_adet", "adet": "stok_adet",

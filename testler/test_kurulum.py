@@ -163,6 +163,34 @@ class TopluCozTesti(Temel):
         self.assertEqual(self.csv_oku()[0]["stok_adet"], "12")
 
 
+class KatalogOlusturTesti(Temel):
+    XML = ('<Urunler><Urun><StokKodu>NEW1</StokKodu><UrunAdi>Yeni Zeytin</UrunAdi><SatisFiyati>100</SatisFiyati></Urun></Urunler>').encode()
+
+    class Sahte:
+        def __init__(self, ham): self.ham = ham
+        def al_ham(self, *a, **kw): return self.ham
+
+    def test_olusturur_ve_maliyete_dokunmaz(self):
+        from baglayicilar import site_xml
+        with mock.patch.object(site_xml, "urunleri_oku", return_value=[{"sku": "NEW1", "baslik": "Yeni", "kategori": "", "desi": 0, "kdv_orani": 1, "barkod": "", "satis_fiyati": 100.0, "gorsel": ""},
+                                                                      {"sku": "B2", "baslik": "x", "kategori": "", "desi": 0, "kdv_orani": 0, "barkod": "", "satis_fiyati": 0, "gorsel": ""}]), \
+             mock.patch.object(site_xml, "xml_coz", return_value=None), \
+             mock.patch.object(site_xml, "ozet_uret", return_value={}):
+            s = k.katalog_olustur(self.kok, self.Sahte(b"<x/>"))
+        self.assertEqual((s["eklenen"], s["toplam"]), (1, 4))
+        satir = {r["sku"]: r for r in self.csv_oku()}
+        self.assertEqual(satir["B2"]["birim_maliyet_tl"], "250")                       # elle girilen değişmez
+        self.assertEqual(satir["NEW1"]["birim_maliyet_tl"], "")                        # yeni satırda maliyet boş
+        self.assertTrue(self.yedekler())
+
+    def test_ag_hatasi_kurulum_hatasi_olur(self):
+        from baglayicilar import site_xml, temel
+        class Kotu:
+            def al_ham(self, *a, **kw): raise temel.BaglayiciHatasi("ulaşılamadı")
+        with self.assertRaises(k.KurulumHatasi):
+            k.katalog_olustur(self.kok, Kotu())
+
+
 class AnalizTesti(Temel):
     def test_oku_varsayilan_ve_yaz_birlestir(self):
         a = k.analiz_oku(self.kok)

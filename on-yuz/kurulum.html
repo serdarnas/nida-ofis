@@ -65,7 +65,16 @@ function menu() { const n = $('sekmeler'); n.replaceChildren(...SEKMELER.map(([k
 const KOLONLAR = [['birim_maliyet_tl', 'Maliyet (TL, KDV hariç)', 'mal'], ['ambalaj_maliyet_tl', 'Ambalaj (TL)'], ['desi', 'Desi'], ['stok_adet', 'Ana stok'], ['min_stok', 'Min stok'], ['kdv_orani', 'KDV %']];
 async function katalog() {
   const kok = $('icerik'); kok.replaceChildren(el('div', 'sol', 'yükleniyor…'));
-  let satirlarVeri; try { satirlarVeri = (await api('/api/kurulum/katalog')).satirlar; } catch (e) { kok.replaceChildren(); hataGoster(e.message); return; }
+  let satirlarVeri; try { satirlarVeri = (await api('/api/kurulum/katalog')).satirlar; } catch (e) {
+    kok.replaceChildren(); hataGoster(e.message);
+    if (/urunler\.local\.csv yok/.test(e.message)) {
+      const k = el('div', 'kutu'); const b = el('button', 'ana', 'Ürün listesini siteden oluştur');
+      k.append(el('div', 'sol', 'nidazeytin.com\'un herkese açık ürün listesinden SKU, ad, fiyat, KDV ve desi alınır. Maliyet ve stok BOŞ kalır; onları sen dolduracaksın. Anahtar gerekmez.'), b);
+      b.onclick = async () => { b.disabled = true; try { const s = await api('/api/kurulum/katalog/olustur', {}); hataGoster(''); bildir(s.eklenen + ' ürün eklendi (toplam ' + s.toplam + ').'); katalog(); } catch (x) { hataGoster(x.message); b.disabled = false; } };
+      kok.append(k);
+    }
+    return;
+  }
   const kutu = el('div', 'kutu'); const ust = el('div', 'eylem'); ust.style.position = 'static';
   const ara = el('input'); ara.placeholder = 'SKU ya da ürün adında ara…'; ara.style.maxWidth = '320px';
   const say = el('span', 'sol'); ust.append(ara, say); kutu.append(ust);

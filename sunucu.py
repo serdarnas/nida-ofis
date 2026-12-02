@@ -1304,6 +1304,11 @@ class Isleyici(SimpleHTTPRequestHandler):
                     return self._json(200, baglantilar.cek(str(veri.get("kanal") or "")))
                 except baglantilar.BaglantiHatasi as e:
                     raise IstekHatasi(422, str(e))
+            if yol == "/api/kurulum/katalog/olustur":    # herkese açık site XML'inden katalog iskeleti (maliyet/stok boş kalır)
+                try:
+                    return self._json(200, kurulum.katalog_olustur())
+                except kurulum.KurulumHatasi as e:
+                    raise IstekHatasi(409, str(e))
             if yol == "/api/kurulum/katalog/coz":     # yapıştırılan tabloyu çözer, YAZMAZ (kaydı arayüz /katalog ile yapar)
                 try:
                     return self._json(200, kurulum.toplu_coz(veri.get("metin")))

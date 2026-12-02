@@ -390,3 +390,6 @@ Takvim kartlarındaki `[object HTMLElement]` yazısı giderildi: `el()` yardımc
 
 ## Toplu stok/maliyet girişi (Faz 23)
 Kurulum → Ürünler sekmesindeki **Excel'den toplu yapıştır** kutusu: "Şablonu kopyala" ile SKU listesi Excel'e alınır, Ana Stok / Min Stok / Birim Maliyet / Ambalaj (ayrıca Desi, Ağırlık, KDV) doldurulup başlık satırıyla geri yapıştırılır. `POST /api/kurulum/katalog/coz` tabloyu çözer **ama yazmaz**; değerler ekrandaki tabloya dolar, dosyaya yalnız Kaydet ile yazılır (yedekli, doğrulamalı). Boş hücre mevcut değeri silmez; katalogda olmayan SKU ve geçersiz sayılar uyarı olarak listelenir. Ayraç: sekme (Excel) ya da `;`.
+
+## Katalog iskeleti panelden (Faz 24)
+Kurulum → Ürünler, `veri/urunler.local.csv` yoksa **Ürün listesini siteden oluştur** düğmesini gösterir (`POST /api/kurulum/katalog/olustur`): nidazeytin.com'un herkese açık ürün XML'inden SKU, ad, fiyat, KDV, desi alınır; yeni SKU eklenir, mevcut satırda yalnız boş hücreler dolar, maliyet/ambalaj/stok ve elle girilen değerlere dokunulmaz (önce yedeklenir). Anahtar gerekmez; canlıda terminal komutu çalıştırmak gerekmez.
