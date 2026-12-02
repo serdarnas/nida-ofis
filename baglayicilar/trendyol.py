@@ -38,7 +38,7 @@ MAKS_SAYFA = 200            # tek uçta üst sınır (kaçak döngüye karşı)
 IPTAL_DURUMLARI = {"Cancelled", "UnSupplied"}
 IADE_DURUMLARI = {"Returned"}
 
-CIKTI_DIZINI = os.path.join(ortak.KOK, "veri", "trendyol")
+CIKTI_DIZINI = os.path.join(ortak.VERI_DIZINI, "trendyol")
 URUNLER_CSV = temel.URUNLER_CSV
 
 

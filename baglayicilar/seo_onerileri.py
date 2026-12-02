@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from baglayicilar.temel import BaglayiciHatasi  # noqa: E402
 import ortak  # noqa: E402
 
-VERI_KOK = os.path.join(ortak.KOK, "veri")
+VERI_KOK = ortak.VERI_DIZINI
 CIKTI_DIZINI = os.path.join(ortak.CIKTI_DIZINI, "seo")
 MARKA_SONEK = " | Nida Zeytin"
 BASLIK_ESIK, ACIKLAMA_MAKS = 60, 155

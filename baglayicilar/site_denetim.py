@@ -33,7 +33,7 @@ import ortak  # noqa: E402
 
 SITEMAP = merchant_feed.SITEMAP
 IZINLI_HOSTLAR = site_xml.IZINLI_HOSTLAR
-VERI_KOK = os.path.join(ortak.KOK, "veri")
+VERI_KOK = ortak.VERI_DIZINI
 CIKTI_DIZINI = os.path.join(ortak.CIKTI_DIZINI, "site_denetim")
 MAKS_SAYFA, MAKS_BAGLANTI, BEKLEME_SN = 300, 300, 0.4
 BASLIK_ARALIK, ACIKLAMA_ARALIK, INCE_KELIME = (30, 65), (70, 160), 120

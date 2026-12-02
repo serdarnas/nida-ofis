@@ -36,7 +36,8 @@ class KurulumHatasi(Exception):
 
 
 def _veri(kok=None):
-    return os.path.join(kok or KOK, "veri")
+    kok = kok or KOK
+    return ortak.VERI_DIZINI if os.path.abspath(kok) == os.path.abspath(ortak.KOK) else os.path.join(kok, "veri")
 
 
 def _yedekle(yol, kok=None):

@@ -51,7 +51,7 @@ MAKS_SAYFA = 200
 DILIM_GUN = 30
 VARSAYILAN_GUN = 30
 PARA_BIRIMI = "TRY"
-CIKTI_DIZINI = os.path.join(ortak.KOK, "veri", "ozon")
+CIKTI_DIZINI = os.path.join(ortak.VERI_DIZINI, "ozon")
 DESTEKLENMEYEN = {"soru": "Ozon soru-cevap ucu kapsam dışı; satıcı kabininden kontrol et.",
                   "kapsam": "Yalnız FBS gönderileri; FBO/rFBS ve sınır ötesi lojistik gönderileri dahil değil."}
 

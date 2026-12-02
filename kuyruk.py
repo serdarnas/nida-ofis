@@ -208,7 +208,7 @@ def performans_olc(simdi=None, dizin=None, veri_kok=None, hafizaya=True):
     """Yayınlanmış gönderileri Meta çekimindeki gönderilerle (metin başı + tarih) eşler; hesap ortalamasıyla kıyaslar,
     ajan hafızasına bir satır yazar. Belirti verir, nedensellik iddia etmez. Ölçülen id'leri döner."""
     simdi = simdi or datetime.now()
-    veri_kok = veri_kok or os.path.join(oneriler.ortak.KOK, "veri")
+    veri_kok = veri_kok or oneriler.ortak.VERI_DIZINI
     olculen = []
     with oneriler._kilitli(dizin):
         veri = oneriler._oku(DOSYA, dizin, {}) or {}

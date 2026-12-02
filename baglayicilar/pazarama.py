@@ -47,7 +47,7 @@ SAYFA_BOYUTU = 100
 MAKS_SAYFA = 200
 DILIM_GUN = 7
 TOKEN_PAYI_SN = 60
-CIKTI_DIZINI = os.path.join(ortak.KOK, "veri", "pazarama")
+CIKTI_DIZINI = os.path.join(ortak.VERI_DIZINI, "pazarama")
 DESTEKLENMEYEN = {"soru": "Pazarama için bilinen bir soru-cevap uç noktası doğrulanmadı; panelden kontrol et."}
 
 

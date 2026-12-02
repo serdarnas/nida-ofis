@@ -34,7 +34,7 @@ from baglayicilar.temel import BaglayiciHatasi  # noqa: E402
 import ortak  # noqa: E402
 
 KANALLAR = ("pttavm", "akilliesnaf", "temu")  # sütun adı takma adları ortak; gerçek panel raporuyla HİÇBİRİ denenmedi
-GIRDI_KOK = os.path.join(ortak.KOK, "veri", "ithal")
+GIRDI_KOK = os.path.join(ortak.VERI_DIZINI, "ithal")
 MAKS_DOSYA_BAYT = 50 * 1024 * 1024
 MAKS_SATIR = 200_000
 UZANTILAR = (".csv", ".xlsx")
@@ -307,12 +307,12 @@ def calistir(kanal, dizin=None, sadece="hepsi", katalog=None):
     kaynaklar = {"siparis": ("siparisler.json", lambda: siparisleri_oku(kanal)),
                  "urun": ("urunler.json", lambda: urunleri_oku(kanal))}
     yazilan, hatalar = temel.calistir_kaynaklar(
-        kaynaklar, sadece, dizin or os.path.join(ortak.KOK, "veri", kanal), katalog,
+        kaynaklar, sadece, dizin or os.path.join(ortak.VERI_DIZINI, kanal), katalog,
         lambda v, k: ozet_uret(v.get("siparis", []), v.get("urun", []), k, kanal=kanal),
         desteklenmeyen={"soru": "Panel dışa aktarımında soru-cevap yok; panelden kontrol et.",
                         "kaynak": "API değil, elle indirilen rapor: veri dosya tarihi kadar günceldir."})
     if sadece == "hepsi":  # dosya tarihlerini özete ekle (ajan tazeliği buradan anlar)
-        d = dizin or os.path.join(ortak.KOK, "veri", kanal)
+        d = dizin or os.path.join(ortak.VERI_DIZINI, kanal)
         yol = os.path.join(d, "ozet.json")
         with open(yol, encoding="utf-8") as f:
             ozet = json.load(f)

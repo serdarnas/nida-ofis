@@ -32,7 +32,7 @@ KANALLAR = ("trendyol", "hepsiburada", "n11", "pazarama", "pttavm", "akilliesnaf
 KANAL_KOD_SUTUNU = {"trendyol": "trendyol_kodu", "hepsiburada": "hepsiburada_kodu", "n11": "n11_kodu",
                     "pazarama": "pazarama_kodu", "pttavm": "pttavm_kodu", "amazon": "amazon_asin",
                     "ozon": "ozon_kodu", "temu": "temu_kodu"}
-VERI_KOK = os.path.join(ortak.KOK, "veri")
+VERI_KOK = ortak.VERI_DIZINI
 AYAR_DOSYASI = os.path.join(VERI_KOK, "analiz.json")
 AYAR_ORNEGI = os.path.join(VERI_KOK, "analiz.example.json")
 CIKTI_DIZINI = os.path.join(VERI_KOK, "analiz")

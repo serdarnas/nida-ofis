@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
 from baglayicilar import analiz, temel  # noqa: E402
 
-AYAR_DOSYASI = os.path.join(ortak.KOK, "veri", "teklif.json")
+AYAR_DOSYASI = os.path.join(ortak.VERI_DIZINI, "teklif.json")
 CIKTI_DIZINI = os.path.join(ortak.CIKTI_DIZINI, "teklifler")
 NO_DESENI = re.compile(r"^T-\d{8}-\d{3,4}$")
 MAKS_KALEM = 40

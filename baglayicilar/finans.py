@@ -33,7 +33,7 @@ from baglayicilar.temel import BaglayiciHatasi  # noqa: E402
 import ortak  # noqa: E402
 
 KANALLAR = ("trendyol", "hepsiburada", "n11", "pazarama", "pttavm", "akilliesnaf", "amazon", "ozon", "temu")
-CIKTI_DIZINI = os.path.join(ortak.KOK, "veri", "finans")
+CIKTI_DIZINI = os.path.join(ortak.VERI_DIZINI, "finans")
 VARSAYILAN_TOLERANS = 0.5   # TL
 VARSAYILAN_PENCERE = 5      # gün
 GORUNUR_BANKA_SATIRI = 30

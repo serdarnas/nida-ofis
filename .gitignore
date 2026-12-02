@@ -26,8 +26,11 @@ veri/*/
 .env.*
 !.env.example
 
-# python / sistem
+# yalnız yerel geçici dosyalar (anlamsız/otomatik üretilir)
+port
+*.log
 __pycache__/
 *.pyc
 .DS_Store
 yedekler/
+*.lock

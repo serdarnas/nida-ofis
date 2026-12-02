@@ -52,7 +52,7 @@ MAKS_SAYFA = 100
 MAKS_KALEMLI_SIPARIS = 500       # getOrderItems N+1 olduğu için üst sınır
 KALEM_ARASI_SN = 0.6             # getOrderItems ~0,5 istek/sn
 TOKEN_PAYI_SN = 60
-CIKTI_DIZINI = os.path.join(ortak.KOK, "veri", "amazon")
+CIKTI_DIZINI = os.path.join(ortak.VERI_DIZINI, "amazon")
 DESTEKLENMEYEN = {"soru": "Amazon'un müşteri sorusu API'si yok; Seller Central'dan kontrol et."}
 
 

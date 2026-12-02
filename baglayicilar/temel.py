@@ -26,7 +26,7 @@ MAKS_YANIT_BAYT = 30 * 1024 * 1024
 DILIM_GUN = 14
 MAKS_GUN = 120
 DUSUK_STOK_ESIGI = 5
-URUNLER_CSV = os.path.join(ortak.KOK, "veri", "urunler.csv")
+URUNLER_CSV = os.path.join(ortak.VERI_DIZINI, "urunler.csv")
 
 
 class BaglayiciHatasi(Exception):

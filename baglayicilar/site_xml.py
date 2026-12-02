@@ -31,7 +31,7 @@ import ortak  # noqa: E402
 
 VARSAYILAN_URL = "https://www.nidazeytin.com/xmlexport/export.php?id=2&source=softtr"
 IZINLI_HOSTLAR = {"www.nidazeytin.com", "nidazeytin.com"}
-CIKTI_DIZINI = os.path.join(ortak.KOK, "veri", "nidazeytin")
+CIKTI_DIZINI = os.path.join(ortak.VERI_DIZINI, "nidazeytin")
 DUSUK_STOK_ESIGI = temel.DUSUK_STOK_ESIGI
 KISA_ACIKLAMA = 300
 YEREL_KATALOG = "urunler.local.csv"
@@ -172,7 +172,7 @@ def _satir(u):
 def katalog_birlestir(urunler, dizin=None):
     """veri/urunler.local.csv: yeni SKU eklenir; mevcut satırda yalnız BOŞ hücreler (urun_adi, kategori, desi, kdv_orani, barkod,
     site_fiyat_tl, gorsel_url) doldurulur. Maliyet, ambalaj, stok_adet, min_stok ve el ile girilen hiçbir değer değiştirilmez."""
-    dizin = dizin or os.path.join(ortak.KOK, "veri")
+    dizin = dizin or ortak.VERI_DIZINI
     yol = os.path.join(dizin, YEREL_KATALOG)
     mevcut, sutunlar = {}, list(KATALOG_SUTUNLARI)
     if os.path.isfile(yol):

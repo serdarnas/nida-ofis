@@ -30,11 +30,11 @@ import kuyruk  # noqa: E402
 import oneriler  # noqa: E402
 
 KOK = ortak.KOK
-AYAR_DOSYASI = os.path.join(KOK, "zamanlama.json")
+AYAR_DOSYASI = os.path.join(ortak.DATA_KOK, "zamanlama.json")
 AYAR_ORNEGI = os.path.join(KOK, "zamanlama.example.json")
 DURUM_DOSYASI = os.path.join(ortak.DURUM_DIZINI, "zamanlayici.json")
 GUNLUK_DIZIN = os.path.join(ortak.CIKTI_DIZINI, "gunluk")
-VERI_KOK = os.path.join(KOK, "veri")
+VERI_KOK = ortak.VERI_DIZINI
 
 KANALLAR = ("trendyol", "hepsiburada", "n11", "pazarama", "pttavm", "akilliesnaf", "amazon", "ozon", "temu", "nidazeytin")
 KANAL_AJAN = {"trendyol": "pazaryeri-tr", "hepsiburada": "pazaryeri-tr", "n11": "pazaryeri-butik",

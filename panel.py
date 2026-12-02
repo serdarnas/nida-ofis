@@ -24,6 +24,13 @@ KANAL_TURU = {**{k: "api" for k in zamanlayici.API_KANALLARI}, **{k: "rapor" for
 ONEM = {"yuksek": 0, "orta": 1, "dusuk": 2}
 
 
+def _alt(kok, ad):
+    """Varsayılan kökte çalışma dizinleri kalıcı veri kökünü (OFIS_DATA_DIR) izler; test/özel kökte kok/ad."""
+    if os.path.abspath(kok) == os.path.abspath(ortak.KOK):
+        return {"veri": ortak.VERI_DIZINI, "durum": ortak.DURUM_DIZINI, "cikti": ortak.CIKTI_DIZINI}[ad]
+    return os.path.join(kok, ad)
+
+
 def _json(yol):
     try:
         with open(yol, encoding="utf-8") as f:
@@ -64,7 +71,7 @@ def _katalog(veri):
 
 @_korumali
 def kurulum(kok, ortam, simdi):
-    veri, ayarlar = os.path.join(kok, "veri"), []
+    veri, ayarlar = _alt(kok, "veri"), []
     k = _katalog(veri)
     n = max(k["urun"], 1)
     ayarlar.append({"id": "katalog", "ad": "Ürün kataloğu", "tamam": k["urun"] > 0 and k["dosya"] == "urunler.local.csv",
@@ -104,7 +111,7 @@ def kurulum(kok, ortam, simdi):
 
 @_korumali
 def kanallar(kok, simdi):
-    veri, liste = os.path.join(kok, "veri"), []
+    veri, liste = _alt(kok, "veri"), []
     for kanal in KANALLAR:
         o = _json(os.path.join(veri, kanal, "ozet.json"))
         hatalar = o.get("kaynak_hatalari") or {} if o else {}
@@ -124,7 +131,7 @@ def kanallar(kok, simdi):
 
 @_korumali
 def analiz_bolumu(kok):
-    o = _json(os.path.join(kok, "veri", "analiz", "ozet.json"))
+    o = _json(os.path.join(_alt(kok, "veri"), "analiz", "ozet.json"))
     if not o:
         return {"var": False}
     toplam = {}
@@ -139,7 +146,7 @@ def analiz_bolumu(kok):
 
 @_korumali
 def finans_bolumu(kok):
-    o = _json(os.path.join(kok, "veri", "finans", "ozet.json"))
+    o = _json(os.path.join(_alt(kok, "veri"), "finans", "ozet.json"))
     if not o:
         return {"var": False}
     return {"var": True, "olusturma": o.get("olusturma"), "kanallar": o.get("kanallar"), "mutabakat": o.get("mutabakat_ozeti"), "hatalar": sorted((o.get("hatalar") or {}).keys())}
@@ -147,7 +154,7 @@ def finans_bolumu(kok):
 
 @_korumali
 def karar_bolumu(kok):
-    dizin = os.path.join(kok, "durum")
+    dizin = _alt(kok, "durum")
     l = oneriler.liste(dizin)
     sayim = {d: sum(1 for x in l if x["durum"] == d) for d in oneriler.DURUMLAR}
     bekleyen = [{"id": x["id"], "baslik": x["baslik"], "ajan": x["ajan"], "tur": x["tur"]} for x in sorted(l, key=lambda x: x["olusturma"], reverse=True) if x["durum"] == "bekliyor"][:6]
@@ -156,14 +163,14 @@ def karar_bolumu(kok):
 
 @_korumali
 def teklif_bolumu(kok):
-    l = teklif.liste(os.path.join(kok, "durum"))
+    l = teklif.liste(_alt(kok, "durum"))
     return {"toplam": len(l), "son": [{"no": x["no"], "tarih": x["tarih"], "musteri": x["musteri"], "genel_toplam": x["genel_toplam"]} for x in reversed(l[-5:])]}
 
 
 @_korumali
 def site_bolumu(kok, simdi):
-    veri = os.path.join(kok, "veri", "nidazeytin")
-    d, m, o = _json(os.path.join(veri, "denetim.json")), _json(os.path.join(kok, "cikti", "merchant", "rapor.json")), _json(os.path.join(veri, "ozet.json"))
+    veri = os.path.join(_alt(kok, "veri"), "nidazeytin")
+    d, m, o = _json(os.path.join(veri, "denetim.json")), _json(os.path.join(_alt(kok, "cikti"), "merchant", "rapor.json")), _json(os.path.join(veri, "ozet.json"))
     sonuc = {"denetim": {"var": False}, "merchant": {"var": False}, "xml": {"var": False}}
     if d:
         sayim = {}
@@ -185,8 +192,8 @@ def site_bolumu(kok, simdi):
 @_korumali
 def zamanlayici_bolumu(kok, simdi):
     ayar = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
-    d = _json(os.path.join(kok, "durum", "zamanlayici.json")) or {}
-    gunluk = os.path.join(kok, "cikti", "gunluk")
+    d = _json(os.path.join(_alt(kok, "durum"), "zamanlayici.json")) or {}
+    gunluk = os.path.join(_alt(kok, "cikti"), "gunluk")
     son = sorted(os.listdir(gunluk))[-1] if os.path.isdir(gunluk) and os.listdir(gunluk) else None
     return {"etkin": bool(ayar.get("etkin")), "model_gorevleri": bool(ayar["model_gorevleri"]["etkin"]), "cekim_saatleri": ayar["cekim"]["saatler"],
             "ozet_saati": ayar["sabah_ozeti"].get("saat"), "son_tik_yas_saat": _yas_saat(d.get("son_tik"), simdi), "son_gunluk_ozet": son,
@@ -195,7 +202,7 @@ def zamanlayici_bolumu(kok, simdi):
 
 @_korumali
 def reklam_bolumu(kok, simdi):
-    o = _json(os.path.join(kok, "veri", "meta_reklam", "ozet.json"))
+    o = _json(os.path.join(_alt(kok, "veri"), "meta_reklam", "ozet.json"))
     if not o:
         return {"var": False}
     t = o.get("toplam") or {}
@@ -207,7 +214,7 @@ def reklam_bolumu(kok, simdi):
 @_korumali
 def bulgular_bolumu(kok, simdi):
     ayar = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
-    b = zamanlayici.kurallari_degerlendir(ayar, simdi, os.path.join(kok, "veri"))
+    b = zamanlayici.kurallari_degerlendir(ayar, simdi, _alt(kok, "veri"))
     b.sort(key=lambda x: (ONEM.get(x["onem"], 9), x["anahtar"]))
     return {"toplam": len(b), "ilk": [{"onem": x["onem"], "baslik": x["baslik"], "ajan": x["ajan"], "ayrinti": x["ayrinti"][:200]} for x in b[:12]]}
 

@@ -36,7 +36,7 @@ import ortak  # noqa: E402
 
 SITEMAP = "https://www.nidazeytin.com/sitemap.xml"
 IZINLI_HOSTLAR = site_xml.IZINLI_HOSTLAR
-VERI_KOK = os.path.join(ortak.KOK, "veri")
+VERI_KOK = ortak.VERI_DIZINI
 ONBELLEK = os.path.join(VERI_KOK, "nidazeytin", "urun_url.json")
 AYAR_DOSYASI = os.path.join(VERI_KOK, "merchant.json")
 CIKTI_DIZINI = os.path.join(ortak.CIKTI_DIZINI, "merchant")

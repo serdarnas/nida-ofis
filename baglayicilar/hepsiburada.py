@@ -41,7 +41,7 @@ URL_SORU = f"https://{HOST_SORU}/api/v1.0/issues"
 SAYFA_BOYUTU = 50
 MAKS_SAYFA = 200
 DILIM_GUN = 7
-CIKTI_DIZINI = os.path.join(ortak.KOK, "veri", "hepsiburada")
+CIKTI_DIZINI = os.path.join(ortak.VERI_DIZINI, "hepsiburada")
 UUID_DESENI = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 LISTE_ANAHTARLARI = ("items", "listings", "orders", "content", "data", "issues", "result")
 

@@ -38,7 +38,7 @@ SAYFA_BOYUT = 50
 MAKS_SAYFA = 6
 VARSAYILAN_GUN = 90
 SESSIZLIK_GUN = 7
-CIKTI_DIZINI = os.path.join(ortak.KOK, "veri", "meta")
+CIKTI_DIZINI = os.path.join(ortak.VERI_DIZINI, "meta")
 FB_ALANLAR = ("id,created_time,message,permalink_url,shares,status_type,"
               "reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)")
 IG_ALANLAR = "id,caption,media_type,timestamp,permalink,like_count,comments_count"

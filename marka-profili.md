@@ -38,10 +38,16 @@
 
 ## 3. Sosyal Medya ve Kurumsal İletişim Kanalları
 1. **Facebook Resmi Sayfası:** https://www.facebook.com/profile.php?id=61588278569018 (Meta App ID: `1675669933795630` — API kimlik bilgileri `.env` içinde)
-2. **LinkedIn Kurumsal Sayfası:** https://www.linkedin.com/company/olive-edremit-zeytincilik (Client ID: `77dyyp7cu0z36l` — API kimlik bilgileri `.env` içinde)
+2. **Instagram:** {{@kullanici_adi — kullanıcıdan alınacak}} (hesap tipi Profesyonel olmalı; yayını kullanıcı elle yapar, ofis yalnız taslak üretir)
+3. **LinkedIn Kurumsal Sayfası:** https://www.linkedin.com/company/olive-edremit-zeytincilik (Client ID: `77dyyp7cu0z36l` — API kimlik bilgileri `.env` içinde)
 
 ## 4. Ürün Gamı ve Değer Önerisi
 - **Natürel Sızma Zeytinyağı:** Erken Hasat Soğuk Sıkım, Olgun Hasat, Özel Rezerv (Cam şişe 250ml, 500ml, 750ml, 1L ve 2L/3L/5L teneke ambalajlar).
 - **Sofralık Zeytin:** Edremit Çizik Yeşil Zeytin, Kırma Zeytin, Siyah Sele Zeytin, Gemlik tipi doğal fermente siyah zeytin, dolgulu/baharatlı gurme seriler.
 - **Doğal yan ürünler:** Geleneksel Edremit zeytinyağlı el yapımı sabunlar, zeytin yaprağı çayı ve gurme hediyelik kutular.
 - **Temel Mesajlar:** %100 saf Edremit Körfezi zeytini, analiz garantili düşük asit oranı, katkısız doğal fermantasyon, bahçeden sofraya izlenebilir üretim.
+
+## 5. Canlı Veri, Fiyat ve Ürün Kaynakları
+- **Canlı E-Ticaret Kataloğu & Perakende Fiyatları:** `veri/urun-fiyat-stok.md` (SoftTR Google XML Export akışından anlık ve periyodik olarak çekilir: 50+ ürün, güncel stok durumları, perakende satış fiyatları, barkod/SKU ve doğrudan ürün linkleri).
+- **Dahili Maliyet, Toptan & Taban Fiyat Listesi:** `veri/fiyat-listesi.csv` veya `veri/dahili-fiyat-listesi.md` (Pazaryeri komisyon, kargo baremi ve net kâr marjı hesaplarında bu dosyalar referans alınır).
+

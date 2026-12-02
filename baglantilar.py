@@ -281,7 +281,7 @@ def cek(kanal, ortam=None, calistir=_calistir, veri_kok=None):
     kod, cikti = calistir([sys.executable, betik], CEKIM_ZAMAN_ASIMI, dict(ortam))
     if kod != 0:
         return {"kanal": kanal, "durum": "hata", "mesaj": "Çekim başarısız: " + _arindir(cikti, ortam) + " — önce \"Bağlantıyı test et\" deneyin."}
-    yol = os.path.join(veri_kok or os.path.join(KOK, "veri"), kanal, "ozet.json")
+    yol = os.path.join(veri_kok or ortak.VERI_DIZINI, kanal, "ozet.json")
     try:
         with open(yol, encoding="utf-8") as f:
             oz = json.load(f)
