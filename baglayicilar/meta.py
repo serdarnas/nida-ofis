@@ -68,8 +68,8 @@ class Istemci(temel.HttpIstemci):
         except BaglayiciHatasi as e:
             # Graph API geçersiz anahtar/izin/ID için 401/403 yerine çoğunlukla HTTP 400 döner
             if "HTTP 400" in str(e):
-                raise BaglayiciHatasi(f"{etiket}: kimlik reddedildi ya da ID/izin hatalı (HTTP 400); sayfa ID'sini, "
-                                      "anahtarın süresini ve izinleri (pages_read_engagement / instagram_basic) kontrol et") from e
+                raise BaglayiciHatasi(f"{etiket}: kimlik reddedildi ya da ID/izin hatalı (HTTP 400); sayfa/hesap ID'sini, "
+                                      "anahtarın süresini ve izinleri (pages_read_engagement / instagram_basic / ads_read) kontrol et") from e
             raise
         if not isinstance(yanit, dict):
             raise BaglayiciHatasi(f"{etiket}: beklenmeyen yanıt")

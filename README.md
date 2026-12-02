@@ -359,3 +359,9 @@ Sistemin **tek yazan yeri** `yazma.py`'dir ve bilerek dardır. Varsayılan **kap
 - **Çift paylaşım koruması:** ağ kesilmesi/5xx gibi belirsiz sonuçta otomatik yeniden deneme yok; gönderi "belirsiz" işaretlenir, Facebook sayfanızı kontrol edip elle "Yayınlandı" ya da "Reddet" dersiniz.
 - **Günlük:** `durum/yazma_gunlugu.jsonl` (gönderi id, sayfa, metin özeti, sonuç; anahtar ve metin yok).
 - Uç `POST /v21.0/{sayfa}/feed` Meta sözleşmesinden yazıldı, gerçek hesapla denenmedi: ilk denemeyi tek bir önemsiz taslakla yapın.
+
+## Reklam okuma: Meta Ads (Faz 17)
+`baglayicilar/meta_reklam.py` Marketing API Insights'tan **yalnız okur** (`ads_read`): son 30 gün kampanya bazında harcama, tıklama, tıklama başı maliyet, satın alma, gelir ve ROAS. Anahtarlar Bağlantılar'daki **Meta Reklamlar** kartından girilir (hesap ID yalnız rakam). Çıktı `veri/meta_reklam/`; Durum panelinde "Reklam (Meta Ads)" bölümü ve "Bugün yapılacaklar"da düşük ROAS uyarısı çıkar.
+- **ROAS dürüstlüğü:** satın alma/gelir Meta'nın kendi takibinden gelir. Satışlarınız pazaryerinde oluyorsa Meta satın alma görmez; bu durumda ROAS **hesaplanmaz** ("izleme yok" notu). Tahmin edilmez.
+- Kampanya oluşturma/bütçe/duraklatma yok (`ads_management` istenmez). Pazaryeri sponsorlu reklamları (Trendyol/Hepsiburada/Amazon) ayrı kaynaktır, bu fazda yok.
+- Uçlar Meta sözleşmesinden yazıldı, gerçek hesapla denenmedi: ilk deneme `python baglayicilar/meta_reklam.py --sema`.

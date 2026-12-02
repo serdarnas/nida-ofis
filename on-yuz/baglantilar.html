@@ -87,6 +87,7 @@ function kart(k) {
     try {
       const r = await api('/api/baglantilar/cek', { kanal: k.kanal }); sonuclar[k.kanal] = r; sonucCiz(r);
       if (r.ozet && r.ozet.sosyal) { Object.entries(r.ozet.sosyal).forEach(([p, o]) => { sonuc.firstChild.textContent += '\n' + p + ': ' + (o.takipci ?? '—') + ' takipçi · ' + (o.gonderi_sayisi ?? 0) + ' gönderi · ort. etkileşim ' + (o.ortalama_etkilesim ?? '—') + (o.sessiz ? ' · uzun süredir paylaşım yok' : ''); }); }
+      else if (r.ozet && r.ozet.reklam) { const o = r.ozet.reklam; sonuc.firstChild.textContent += '\nHarcama: ' + o.harcama + ' ' + (o.para_birimleri || []).join('/') + ' · tıklama: ' + o.tiklama + ' · kampanya: ' + o.kampanya + ' · ROAS: ' + (o.roas ?? 'hesaplanamadı') + (o.izleme_yok ? ' · satın alma takibi yok' : ''); }
       else if (r.ozet) { const o = r.ozet; sonuc.firstChild.textContent += '
 Sipariş paketi: ' + (o.siparis_paketi ?? '—') + ' · geçerli: ' + (o.gecerli_paket ?? '—') + ' · iptal: ' + (o.iptal_paket ?? '—') + ' · iade: ' + (o.iade_paket ?? '—') + ' · geçerli ciro: ' + (o.gecerli_ciro_tl ?? '—') + ' TL · bekleyen soru: ' + (o.bekleyen_soru ?? '—') + ' · düşük stok: ' + o.dusuk_stok; }
       hataGoster('');

@@ -20,7 +20,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
-from baglayicilar import amazon, hepsiburada, meta, n11, ozon, pazarama, trendyol  # noqa: E402
+from baglayicilar import amazon, hepsiburada, meta, meta_reklam, n11, ozon, pazarama, trendyol  # noqa: E402
 from baglayicilar.temel import BaglayiciHatasi  # noqa: E402
 
 KOK = ortak.KOK
@@ -56,6 +56,8 @@ KANALLAR = {
              "alanlar": [_a("META_SAYFA_ID", "Facebook Sayfa ID", False, "rakam"), _a("META_SAYFA_ANAHTARI", "Sayfa Erişim Anahtarı"),
                          _a("META_INSTAGRAM_ID", "Instagram işletme hesabı ID (isteğe bağlı)", False, "rakam", zorunlu=False),
                          _a("META_YAZMA_ANAHTARI", "Yayın yetkili anahtar (isteğe bağlı: pages_manage_posts; girilirse Yayın sekmesinde 'Facebook'ta yayınla' açılır)", zorunlu=False)]},
+    "meta_reklam": {"ad": "Meta Reklamlar (Facebook/Instagram Ads)", "yardim": "Meta Business → Reklam hesabı kimliği (yalnız rakamlar, act_ yazmayın) ve yalnız `ads_read` izinli anahtar. Kampanyayı değiştirme izni (ads_management) İSTEMEYİN: sistem yalnız okur. Satışlarınız pazaryerinde oluyorsa Meta satın alma görmez; ROAS bu durumda hesaplanmaz.",
+                    "alanlar": [_a("META_REKLAM_HESAP_ID", "Reklam hesabı ID (rakamlar)", False, "rakam"), _a("META_REKLAM_ANAHTARI", "Reklam okuma anahtarı (ads_read)")]},
 }
 IZINLI_ANAHTARLAR = {a["anahtar"] for k in KANALLAR.values() for a in k["alanlar"]}
 
@@ -211,7 +213,11 @@ def _sonda_meta(e, h, u):
     return meta.Istemci(e["META_SAYFA_ID"], e["META_SAYFA_ANAHTARI"], http_al=h, uyku=u).graf(e["META_SAYFA_ID"], {"fields": "name"}, "facebook_profil")
 
 
-SONDALAR = {"meta": _sonda_meta, "trendyol": _sonda_trendyol, "hepsiburada": _sonda_hepsiburada, "n11": _sonda_n11, "pazarama": _sonda_pazarama, "amazon": _sonda_amazon, "ozon": _sonda_ozon}
+def _sonda_meta_reklam(e, h, u):
+    return meta_reklam.Istemci(e["META_REKLAM_HESAP_ID"], e["META_REKLAM_ANAHTARI"], http_al=h, uyku=u).graf("act_" + e["META_REKLAM_HESAP_ID"].strip(), {"fields": "name,currency"}, "reklam_hesap")
+
+
+SONDALAR = {"meta_reklam": _sonda_meta_reklam, "meta": _sonda_meta, "trendyol": _sonda_trendyol, "hepsiburada": _sonda_hepsiburada, "n11": _sonda_n11, "pazarama": _sonda_pazarama, "amazon": _sonda_amazon, "ozon": _sonda_ozon}
 
 
 def _arindir(mesaj, ortam):
@@ -281,6 +287,11 @@ def cek(kanal, ortam=None, calistir=_calistir, veri_kok=None):
             oz = json.load(f)
     except (OSError, ValueError):
         return {"kanal": kanal, "durum": "hata", "mesaj": "Çekim bitti ama özet dosyası okunamadı."}
+    if kanal == "meta_reklam":
+        t = oz.get("toplam") or {}
+        return {"kanal": kanal, "durum": "tamam", "mesaj": "Veri çekildi (yalnız okuma).",
+                "ozet": {"reklam": {"harcama": t.get("harcama"), "tiklama": t.get("tiklama"), "satin_alma": t.get("satin_alma"), "roas": t.get("roas"),
+                                    "kampanya": oz.get("kampanya_sayisi"), "izleme_yok": oz.get("izleme_yok"), "para_birimleri": oz.get("para_birimleri")}}}
     if kanal == "meta":
         sosyal = {p: {k: oz[p].get(k) for k in ("takipci", "gonderi_sayisi", "ortalama_etkilesim", "son_gonderi_yas_gun", "sessiz")} for p in ("facebook", "instagram") if isinstance(oz.get(p), dict)}
         return {"kanal": kanal, "durum": "tamam", "mesaj": "Veri çekildi (yalnız okuma).", "ozet": {"sosyal": sosyal}}

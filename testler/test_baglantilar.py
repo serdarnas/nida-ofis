@@ -234,6 +234,16 @@ class CekTesti(Temel):
         self.assertEqual((r["durum"], r["ozet"]["sosyal"]["facebook"]["takipci"]), ("tamam", 10))
         self.assertNotIn("GIZLI METIN", json.dumps(r))
 
+    def test_meta_reklam_ozeti_yalniz_sayilar(self):
+        self.ortam.update({"META_REKLAM_HESAP_ID": "1", "META_REKLAM_ANAHTARI": SIR1})
+        os.makedirs(os.path.join(self.kok, "meta_reklam"))
+        with open(os.path.join(self.kok, "meta_reklam", "ozet.json"), "w", encoding="utf-8") as f:
+            json.dump({"toplam": {"harcama": 90, "tiklama": 7, "satin_alma": None, "roas": None}, "kampanya_sayisi": 2, "izleme_yok": True, "para_birimleri": ["TRY"],
+                       "en_cok_harcayan": [{"ad": "GIZLI KAMPANYA"}]}, f)
+        r = b.cek("meta_reklam", self.ortam, calistir=lambda k, t, o: (0, ""), veri_kok=self.kok)
+        self.assertEqual((r["durum"], r["ozet"]["reklam"]["harcama"], r["ozet"]["reklam"]["izleme_yok"]), ("tamam", 90, True))
+        self.assertNotIn("GIZLI KAMPANYA", json.dumps(r))
+
     def test_anahtar_eksik_calistirmaz(self):
         cagri = []
         r = b.cek("trendyol", self.ortam, calistir=lambda *a: cagri.append(1), veri_kok=self.kok)

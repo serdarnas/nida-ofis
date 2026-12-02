@@ -194,6 +194,17 @@ def zamanlayici_bolumu(kok, simdi):
 
 
 @_korumali
+def reklam_bolumu(kok, simdi):
+    o = _json(os.path.join(kok, "veri", "meta_reklam", "ozet.json"))
+    if not o:
+        return {"var": False}
+    t = o.get("toplam") or {}
+    return {"var": True, "yas_saat": _yas_saat(o.get("olusturma"), simdi), "gun": o.get("pencere_gun"), "harcama": t.get("harcama"), "roas": t.get("roas"),
+            "tiklama": t.get("tiklama"), "satin_alma": t.get("satin_alma"), "para_birimleri": o.get("para_birimleri"), "izleme_yok": bool(o.get("izleme_yok")),
+            "dusuk_roas": [{"ad": k.get("ad"), "harcama": k.get("harcama"), "roas": k.get("roas")} for k in (o.get("dusuk_roas_kampanyalar") or [])[:5]]}
+
+
+@_korumali
 def bulgular_bolumu(kok, simdi):
     ayar = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
     b = zamanlayici.kurallari_degerlendir(ayar, simdi, os.path.join(kok, "veri"))
@@ -207,7 +218,7 @@ def durum(kok=None, ortam=None, simdi=None):
     simdi = simdi or datetime.now()
     d = {"zaman": simdi.isoformat(timespec="seconds"), "kurulum": kurulum(kok, ortam, simdi), "kanallar": kanallar(kok, simdi),
             "analiz": analiz_bolumu(kok), "finans": finans_bolumu(kok), "karar_defteri": karar_bolumu(kok), "teklifler": teklif_bolumu(kok),
-            "site": site_bolumu(kok, simdi), "zamanlayici": zamanlayici_bolumu(kok, simdi), "bulgular": bulgular_bolumu(kok, simdi)}
+            "site": site_bolumu(kok, simdi), "zamanlayici": zamanlayici_bolumu(kok, simdi), "reklam": reklam_bolumu(kok, simdi), "bulgular": bulgular_bolumu(kok, simdi)}
     try:
         d["bugun"] = bugun(d)
     except Exception as e:   # liste türetilemese de panel açılsın
@@ -246,6 +257,9 @@ def bugun(d, en_cok=7):
         ekle(70, f"Site denetiminde {denetim['onem_sayimi']['yuksek']} yüksek önemli bulgu", "Örn. bozuk yapılandırılmış veri ya da yorum; ayrıntı Site bölümünde.", "/panel.html")
     if g(d.get("site"), "merchant", "bozuk_jsonld", varsayilan=0):
         ekle(60, f"{d['site']['merchant']['bozuk_jsonld']} sayfada bozuk ürün verisi (JSON-LD)", "Google Shopping beslemesini etkiler.", "/panel.html")
+    dusuk_roas = g(d.get("reklam"), "dusuk_roas", varsayilan=[])
+    if dusuk_roas:
+        ekle(75, f"{len(dusuk_roas)} reklam kampanyasında ROAS düşük", "Harcamanın önemli kısmı 1'in altında getiri sağlıyor: bütçeyi gözden geçirin (karar sizde; sistem reklama dokunmaz).", "/panel.html")
     dusuk = sum((k.get("dusuk_stok") or 0) for k in (d.get("kanallar") if isinstance(d.get("kanallar"), list) else []) if k.get("var"))
     if dusuk:
         ekle(65, f"{dusuk} üründe stok düşük", "Tedarik/dolum planını ve kanal stoklarını kontrol edin.", "/panel.html")
