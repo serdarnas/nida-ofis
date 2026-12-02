@@ -63,6 +63,16 @@ function reklam(r) {
   if (r.dusuk_roas.length) { const ul = el('ul', 'liste'); r.dusuk_roas.forEach(k => ul.append(el('li', null, k.ad + ' — harcama ' + tl(k.harcama) + ', ROAS ' + (k.roas ?? '—')))); s.append(ul); }
   return s;
 }
+function ortam(o) {
+  const s = bolum('Ortam (canlı sağlık)'); if (hataMi(o)) return hataKutusu(s, o);
+  const ev = b => b ? '✓' : '✗'; const ul = el('ul', 'liste');
+  [['Çalışma', o.calisma + (o.https === true ? ' · https ✓' : o.https === false ? ' · https ✗' : '')], ['Parola', o.parola ? (o.parola_yeterli ? 'tanımlı' : 'tanımlı ama kısa') : 'yok'],
+   ['Kalıcı veri diski', ev(o.kalici_veri) + ' (yazılabilir ' + ev(o.veri_yazilabilir) + ', boş ' + (o.bos_alan_mb ?? '—') + ' MB)'], ['Kayıtlı anahtarlar (.env)', ev(o.env_dosyasi)],
+   ['LLM anahtarı', ev(o.llm_anahtari)], ['Rapor maili (SMTP)', ev(o.smtp)], ['Sürüm', o.surum || '—']].forEach(([a, b]) => ul.append(el('li', null, a + ': ' + b)));
+  s.append(ul);
+  o.uyarilar.forEach(u => s.append(el('div', 'hata', '⚠ ' + u.metin))); if (!o.uyarilar.length) s.append(el('div', 'sol', 'Ortamda sorun görünmüyor.'));
+  return s;
+}
 function kurulum(k) {
   const s = bolum('Kurulum kontrol listesi'); if (hataMi(k)) return hataKutusu(s, k);
   s.append(el('div', 'sol', k.tamam + ' / ' + k.toplam + ' tamam'));
@@ -144,7 +154,7 @@ async function yukle() {
   try {
     const r = await fetch('/api/panel', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json();
     document.getElementById('zaman').textContent = new Date(d.zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
-    document.getElementById('kok').replaceChildren(bugun(d.bugun), kurulum(d.kurulum), bulgular(d.bulgular), kanallar(d.kanallar), karar(d.karar_defteri), analiz(d.analiz), finans(d.finans), reklam(d.reklam), site(d.site), teklifler(d.teklifler), zamanlayici(d.zamanlayici));
+    document.getElementById('kok').replaceChildren(bugun(d.bugun), kurulum(d.kurulum), bulgular(d.bulgular), kanallar(d.kanallar), karar(d.karar_defteri), analiz(d.analiz), finans(d.finans), reklam(d.reklam), ortam(d.ortam), site(d.site), teklifler(d.teklifler), zamanlayici(d.zamanlayici));
   } catch (e) { document.getElementById('kok').replaceChildren((() => { const s = bolum('Panel okunamadı', true); s.append(el('div', 'hata', e.message)); return s; })()); }
 }
 document.getElementById('yenile').onclick = yukle;

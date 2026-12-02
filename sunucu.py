@@ -942,7 +942,7 @@ class Isleyici(SimpleHTTPRequestHandler):
         if yol.path == "/api/baglantilar":
             return self._json(200, baglantilar.durum())
         if yol.path == "/api/panel":
-            return self._json(200, panel.durum())
+            return self._json(200, panel.durum(https=((self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower() == "https") if not _loopback_mi() else None, ag_acik=not _loopback_mi()))
         if yol.path == "/api/teklif/katalog":
             try:
                 return self._json(200, {"urunler": teklif.katalog_ozeti()})

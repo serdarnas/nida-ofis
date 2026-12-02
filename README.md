@@ -375,3 +375,6 @@ Sistemin **tek yazan yeri** `yazma.py`'dir ve bilerek dardır. Varsayılan **kap
 - Canlıda Bağlantılar sayfasından girilen anahtarlar **kalıcı diske** (`OFIS_DATA_DIR/.env`, Docker'da `/app/data/.env`) yazılır ve sunucu açılırken yüklenir; yeniden dağıtımda kaybolmaz. `.env` yedeğe ve git'e girmez.
 - **Öncelik:** Coolify'da aynı adla bir ortam değişkeni tanımlıysa o geçerlidir (ortam değişkeni `.env`'i ezer). Formdan değiştirdiğiniz bir anahtar Coolify'da da tanımlıysa, yeniden başlatınca Coolify'daki değere döner: ya tek yerde tutun ya da Coolify'dakini silin.
 - Parola, https ve HTTP Basic kimlik doğrulaması canlıda tek koruma katmanıdır; `OFIS_PAROLA` güçlü olmalı (en az 12 karakter).
+
+## Ortam sağlığı (Faz 20)
+Durum panelinde **Ortam (canlı sağlık)** bölümü ve "Bugün yapılacaklar"da ilgili uyarılar çıkar: çalışma şekli (yerel/ağa açık), parola var mı/yeterli mi, bağlantı https mi, **kalıcı veri diski** tanımlı ve yazılabilir mi, boş disk alanı, `.env`, LLM anahtarı, rapor maili (SMTP) ve sürüm (`SOURCE_COMMIT`). Yalnız dolu/boş bilgisi gösterilir; parola ve anahtar değerleri çıkmaz. Canlı kurulumun doğru olup olmadığını panelden görmek içindir.

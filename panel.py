@@ -8,6 +8,7 @@ Güvenlik: yalnız sayaçlar, durumlar ve dosya adları döner; API anahtarı/pa
 import csv
 import json
 import os
+import shutil
 import sys
 from datetime import datetime
 
@@ -212,6 +213,51 @@ def reklam_bolumu(kok, simdi):
 
 
 @_korumali
+def ortam_bolumu(ortam, ag_acik=None, https=None, simdi=None, veri_kok=None, kod_kok=None):
+    """Ortam/dağıtım sağlığı (sır değeri YOK, yalnız dolu/boş ve sayaçlar). ag_acik: sunucu loopback dışında mı; https: bu istek https mi (None: bilinmiyor)."""
+    veri_kok = veri_kok or ortak.DATA_KOK
+    kod_kok = kod_kok or ortak.KOK
+    ag_acik = (ortam.get("OFIS_HOST", "127.0.0.1") not in ("127.0.0.1", "localhost", "::1")) if ag_acik is None else ag_acik
+    parola = str(ortam.get("OFIS_PAROLA", "")).strip()
+    kalici = os.path.abspath(veri_kok) != os.path.abspath(kod_kok)
+    yazilabilir = False
+    try:
+        yol = os.path.join(veri_kok, f".yazma-testi-{os.getpid()}")
+        with open(yol, "w", encoding="utf-8") as f:
+            f.write("x")
+        os.remove(yol)
+        yazilabilir = True
+    except OSError:
+        pass
+    try:
+        bos_mb = round(shutil.disk_usage(veri_kok).free / 1048576)
+    except OSError:
+        bos_mb = None
+    dolu = lambda *a: all(str(ortam.get(k, "")).strip() for k in a)  # noqa: E731
+    o = {"calisma": "ağa açık" if ag_acik else "yerel", "parola": bool(parola), "parola_yeterli": len(parola) >= 12, "https": https,
+         "kalici_veri": kalici, "veri_yazilabilir": yazilabilir, "bos_alan_mb": bos_mb, "env_dosyasi": os.path.isfile(os.path.join(veri_kok, ".env")),
+         "smtp": dolu("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"), "llm_anahtari": dolu("EVREN_API_KEY"), "saat_dilimi": ortam.get("TZ") or None,
+         "surum": str(ortam.get("SOURCE_COMMIT", ""))[:8] or None, "simdi": (simdi or datetime.now()).isoformat(timespec="seconds")}
+    u = []
+    if ag_acik and not parola:
+        u.append(("yuksek", "Sunucu ağa açık ama OFIS_PAROLA yok: herkes erişebilir."))
+    elif ag_acik and not o["parola_yeterli"]:
+        u.append(("orta", "OFIS_PAROLA 12 karakterden kısa: güçlü bir parola kullanın."))
+    if ag_acik and https is False:
+        u.append(("orta", "Bu bağlantı https değil: anahtar girişi ve Facebook yayını kapalı kalır; adrese https ile girin."))
+    if ag_acik and not kalici:
+        u.append(("yuksek", "Kalıcı veri diski tanımlı değil (OFIS_DATA_DIR): maliyet, karar defteri ve anahtarlar yeniden dağıtımda kaybolur."))
+    if not yazilabilir:
+        u.append(("yuksek", "Veri klasörüne yazılamıyor: kayıtlar saklanamaz."))
+    if bos_mb is not None and bos_mb < 200:
+        u.append(("orta", f"Diskte yalnız {bos_mb} MB boş alan var."))
+    if ag_acik and not o["llm_anahtari"]:
+        u.append(("orta", "EVREN_API_KEY tanımlı değil: ajanlar çalışmaz."))
+    o["uyarilar"] = [{"onem": a, "metin": m} for a, m in u]
+    return o
+
+
+@_korumali
 def bulgular_bolumu(kok, simdi):
     ayar = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
     b = zamanlayici.kurallari_degerlendir(ayar, simdi, _alt(kok, "veri"))
@@ -219,13 +265,13 @@ def bulgular_bolumu(kok, simdi):
     return {"toplam": len(b), "ilk": [{"onem": x["onem"], "baslik": x["baslik"], "ajan": x["ajan"], "ayrinti": x["ayrinti"][:200]} for x in b[:12]]}
 
 
-def durum(kok=None, ortam=None, simdi=None):
+def durum(kok=None, ortam=None, simdi=None, https=None, ag_acik=None):
     kok = kok or KOK
     ortam = ortam if ortam is not None else os.environ
     simdi = simdi or datetime.now()
     d = {"zaman": simdi.isoformat(timespec="seconds"), "kurulum": kurulum(kok, ortam, simdi), "kanallar": kanallar(kok, simdi),
             "analiz": analiz_bolumu(kok), "finans": finans_bolumu(kok), "karar_defteri": karar_bolumu(kok), "teklifler": teklif_bolumu(kok),
-            "site": site_bolumu(kok, simdi), "zamanlayici": zamanlayici_bolumu(kok, simdi), "reklam": reklam_bolumu(kok, simdi), "bulgular": bulgular_bolumu(kok, simdi)}
+            "site": site_bolumu(kok, simdi), "zamanlayici": zamanlayici_bolumu(kok, simdi), "reklam": reklam_bolumu(kok, simdi), "ortam": ortam_bolumu(ortam, ag_acik, https, simdi, veri_kok=(_alt(kok, "veri") if kok != KOK else None)), "bulgular": bulgular_bolumu(kok, simdi)}
     try:
         d["bugun"] = bugun(d)
     except Exception as e:   # liste türetilemese de panel açılsın
@@ -264,6 +310,8 @@ def bugun(d, en_cok=7):
         ekle(70, f"Site denetiminde {denetim['onem_sayimi']['yuksek']} yüksek önemli bulgu", "Örn. bozuk yapılandırılmış veri ya da yorum; ayrıntı Site bölümünde.", "/panel.html")
     if g(d.get("site"), "merchant", "bozuk_jsonld", varsayilan=0):
         ekle(60, f"{d['site']['merchant']['bozuk_jsonld']} sayfada bozuk ürün verisi (JSON-LD)", "Google Shopping beslemesini etkiler.", "/panel.html")
+    for u in g(d.get("ortam"), "uyarilar", varsayilan=[]):
+        ekle(95 if u.get("onem") == "yuksek" else 72, "Ortam: " + u["metin"], "Canlı kurulum kontrolü (Durum paneli → Ortam).", "/panel.html")
     dusuk_roas = g(d.get("reklam"), "dusuk_roas", varsayilan=[])
     if dusuk_roas:
         ekle(75, f"{len(dusuk_roas)} reklam kampanyasında ROAS düşük", "Harcamanın önemli kısmı 1'in altında getiri sağlıyor: bütçeyi gözden geçirin (karar sizde; sistem reklama dokunmaz).", "/panel.html")

@@ -51,3 +51,41 @@ class BugunTesti(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OrtamTesti(unittest.TestCase):
+    def ortam(self, ortam, **kw):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            kalici = os.path.join(t, "data")
+            os.makedirs(kalici)
+            return panel.ortam_bolumu(ortam, veri_kok=kalici, kod_kok=kw.pop("kod_kok", t + "-kod"), **kw)
+
+    def test_yerel_sorunsuz(self):
+        o = self.ortam({}, ag_acik=False)
+        self.assertEqual((o["calisma"], o["veri_yazilabilir"], o["uyarilar"]), ("yerel", True, []))
+
+    def test_canli_tehlikeler(self):
+        o = self.ortam({"OFIS_HOST": "0.0.0.0"}, kod_kok="/ayni")
+        self.assertEqual(o["calisma"], "ağa açık")
+        metinler = " ".join(u["metin"] for u in o["uyarilar"])
+        self.assertIn("OFIS_PAROLA yok", metinler)
+        self.assertIn("EVREN_API_KEY", metinler)
+        self.assertEqual(o["uyarilar"][0]["onem"], "yuksek")
+
+    def test_canli_saglikli_ve_https(self):
+        o = self.ortam({"OFIS_HOST": "0.0.0.0", "OFIS_PAROLA": "cok-guclu-parola-1", "EVREN_API_KEY": "k", "SOURCE_COMMIT": "abcdef123456"}, https=True)
+        self.assertEqual((o["uyarilar"], o["https"], o["surum"], o["parola_yeterli"]), ([], True, "abcdef12", True))
+        o = self.ortam({"OFIS_HOST": "0.0.0.0", "OFIS_PAROLA": "kisa", "EVREN_API_KEY": "k"}, https=False)
+        metinler = " ".join(u["metin"] for u in o["uyarilar"])
+        self.assertIn("kısa", metinler)
+        self.assertIn("https değil", metinler)
+
+    def test_sir_degeri_sizmaz_ve_bugun_listesine_girer(self):
+        o = self.ortam({"OFIS_HOST": "0.0.0.0", "OFIS_PAROLA": "gizli-parola-123456", "EVREN_API_KEY": "gizli-anahtar-999", "SMTP_PASSWORD": "smtp-sir-1"})
+        import json
+        dump = json.dumps(o)
+        for sir in ("gizli-parola-123456", "gizli-anahtar-999", "smtp-sir-1"):
+            self.assertNotIn(sir, dump)
+        isler = panel.bugun({"ortam": {"uyarilar": [{"onem": "yuksek", "metin": "Kalıcı disk yok"}]}})
+        self.assertTrue(isler[0]["baslik"].startswith("Ortam:"))
