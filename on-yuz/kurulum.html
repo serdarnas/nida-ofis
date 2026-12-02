@@ -69,8 +69,31 @@ async function katalog() {
   const kutu = el('div', 'kutu'); const ust = el('div', 'eylem'); ust.style.position = 'static';
   const ara = el('input'); ara.placeholder = 'SKU ya da ürün adında ara…'; ara.style.maxWidth = '320px';
   const say = el('span', 'sol'); ust.append(ara, say); kutu.append(ust);
+  const toplu = el('details', 'kutu'); toplu.style.margin = '10px 0';
+  toplu.append(el('summary', null, 'Excel\'den toplu yapıştır (stok ve maliyet)'));
+  toplu.append(el('div', 'sol', '1) "Şablonu kopyala"ya bas, Excel\'e yapıştır. 2) Ana Stok / Birim Maliyet / Ambalaj sütunlarını doldur. 3) Aynı tabloyu (başlık satırıyla) aşağıya yapıştır, "Tabloya uygula"ya bas. Değerler önce tabloya dolar; Kaydet\'e basana kadar dosyaya yazılmaz. Boş hücre mevcut değeri silmez.'));
+  const sablonBtn = el('button', null, 'Şablonu kopyala'); sablonBtn.style.margin = '8px 8px 8px 0';
+  sablonBtn.onclick = async () => {
+    const metin = ['SKU\tÜrün\tAna Stok\tMin Stok\tBirim Maliyet\tAmbalaj'].concat(satirlarVeri.map(s => [s.sku, s.urun_adi || '', s.stok_adet || '', s.min_stok || '', s.birim_maliyet_tl || '', s.ambalaj_maliyet_tl || ''].join('\t'))).join('\n');
+    try { await navigator.clipboard.writeText(metin); bildir('Şablon panoda: Excel\'e yapıştırabilirsin.'); } catch (e) { hataGoster('Pano kullanılamadı: ' + e.message); }
+  };
+  const yapis = el('textarea'); yapis.placeholder = 'SKU\tAna Stok\tBirim Maliyet\n...'; yapis.style.minHeight = '90px';
+  const uygulaBtn = el('button', 'ana', 'Tabloya uygula'); uygulaBtn.style.marginTop = '8px'; const sonuc = el('div', 'sol');
+  toplu.append(sablonBtn, yapis, uygulaBtn, sonuc);
+  kutu.append(toplu);
   const kap = el('div', 'tablo-kap'); const t = el('table'); const h = el('tr'); h.append(el('th', null, 'Ürün'), el('th', null, 'Site fiyatı'), ...KOLONLAR.map(k => el('th', null, k[1]))); t.append(h);
   const girdiler = []; // {sku, alan, girdi, ilk}
+  uygulaBtn.onclick = async () => {
+    try {
+      const c = await api('/api/kurulum/katalog/coz', { metin: yapis.value });
+      let hucre = 0;
+      c.degisiklikler.forEach(d => Object.entries(d).forEach(([a, v]) => { if (a === 'sku') return; const g = girdiler.find(x => x.sku === d.sku && x.alan === a); if (g) { g.girdi.value = v; hucre++; } }));
+      guncelle(); hataGoster('');
+      const ek = [c.bilinmeyen_sku.length ? 'Katalogda olmayan SKU: ' + c.bilinmeyen_sku.join(', ') : '', ...c.uyarilar].filter(Boolean);
+      sonuc.textContent = hucre + ' hücre tabloya dolduruldu (' + c.degisiklikler.length + ' ürün). Kontrol edip aşağıdan Kaydet\'e bas.' + (ek.length ? '\nUyarılar:\n' + ek.join('\n') : '');
+      sonuc.style.whiteSpace = 'pre-wrap';
+    } catch (e) { hataGoster(e.message); }
+  };
   satirlarVeri.forEach(s => {
     const r = el('tr'); const ad = el('td', 'ad'); ad.append(document.createTextNode(s.urun_adi || s.sku), el('div', 'k', s.sku)); r.append(ad, el('td', 'k', s.site_fiyat_tl || '—'));
     KOLONLAR.forEach(([a, , sinif]) => { const td = el('td', sinif || ''); const i = el('input'); i.value = s[a] || ''; i.inputMode = 'decimal'; td.append(i); r.append(td); girdiler.push({ sku: s.sku, alan: a, girdi: i, ilk: s[a] || '', satir: r }); i.oninput = guncelle; });

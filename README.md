@@ -387,3 +387,6 @@ Durum panelindeki **Güncelleme dosyaları (öneri)** bölümü (`GET /api/paket
 
 ## Arayüz düzeltmesi (Faz 22)
 Takvim kartlarındaki `[object HTMLElement]` yazısı giderildi: `el()` yardımcısı artık dizi ve DOM düğümü kabul eder (aynı hata Raporlar/Dosyalar rozetlerinde de vardı).
+
+## Toplu stok/maliyet girişi (Faz 23)
+Kurulum → Ürünler sekmesindeki **Excel'den toplu yapıştır** kutusu: "Şablonu kopyala" ile SKU listesi Excel'e alınır, Ana Stok / Min Stok / Birim Maliyet / Ambalaj (ayrıca Desi, Ağırlık, KDV) doldurulup başlık satırıyla geri yapıştırılır. `POST /api/kurulum/katalog/coz` tabloyu çözer **ama yazmaz**; değerler ekrandaki tabloya dolar, dosyaya yalnız Kaydet ile yazılır (yedekli, doğrulamalı). Boş hücre mevcut değeri silmez; katalogda olmayan SKU ve geçersiz sayılar uyarı olarak listelenir. Ayraç: sekme (Excel) ya da `;`.

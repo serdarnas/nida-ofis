@@ -138,6 +138,31 @@ class KatalogTesti(Temel):
         self.assertTrue(m["maliyet"]["tamam"] and m["stok"]["tamam"])
 
 
+class TopluCozTesti(Temel):
+    def test_excel_yapistirma_basliklar_turkce_ve_virgullu_sayi(self):
+        m = "SKU\tAna Stok\tBirim Maliyet\tAmbalaj\nA1\t40\t60,5\t8\nB2\t\t\t21\r\nX9\t1\t1\t1\n"
+        r = k.toplu_coz(m, self.kok)
+        self.assertEqual(r["degisiklikler"], [{"sku": "A1", "stok_adet": "40", "birim_maliyet_tl": "60.5", "ambalaj_maliyet_tl": "8"},
+                                              {"sku": "B2", "ambalaj_maliyet_tl": "21"}])          # boş hücre mevcut değeri silmez
+        self.assertEqual(r["bilinmeyen_sku"], ["X9"])
+        self.assertEqual(self.csv_oku()[1]["birim_maliyet_tl"], "250")                          # çözmek yazmaz
+
+    def test_noktalivirgul_ve_hatali_hucre_uyari(self):
+        r = k.toplu_coz("sku;stok;kdv\nA1;abc;1\nC3;5;150\n", self.kok)
+        self.assertEqual(r["degisiklikler"], [{"sku": "A1", "kdv_orani": "1"}, {"sku": "C3", "stok_adet": "5"}])   # geçerli hücreler korunur
+        self.assertEqual(len(r["uyarilar"]), 2)                                                                      # abc ve KDV 150
+
+    def test_gecersiz_girdiler(self):
+        for kotu in ("", "sku\tstok\n", "sku,stok\nA1,3", "stok\tmaliyet\n5\t6", "sku\tfoo\nA1\t1"):
+            with self.assertRaises(k.KurulumHatasi, msg=repr(kotu)):
+                k.toplu_coz(kotu, self.kok)
+
+    def test_cozulen_degisiklik_kaydedilebilir(self):
+        r = k.toplu_coz("SKU\tStok\nA1\t12\n", self.kok)
+        k.katalog_guncelle(r["degisiklikler"], self.kok)
+        self.assertEqual(self.csv_oku()[0]["stok_adet"], "12")
+
+
 class AnalizTesti(Temel):
     def test_oku_varsayilan_ve_yaz_birlestir(self):
         a = k.analiz_oku(self.kok)
@@ -267,6 +292,12 @@ class ApiTesti(Temel):
         kod, j = self.istek("/api/kurulum/katalog")
         self.assertEqual(kod, 409)
         self.assertIn("site_xml.py", j["hata"])
+
+    def test_toplu_coz_ucu_yazmaz(self):
+        kod, j = self.istek("/api/kurulum/katalog/coz", {"metin": "SKU\tStok\nA1\t9\n"})
+        self.assertEqual((kod, j["degisiklikler"]), (200, [{"sku": "A1", "stok_adet": "9"}]))
+        self.assertEqual(self.csv_oku()[0]["stok_adet"], "")
+        self.assertEqual(self.istek("/api/kurulum/katalog/coz", {"metin": "x"})[0], 422)
 
     def test_analiz_ve_teklif_akisi(self):
         kod, j = self.istek("/api/kurulum/analiz", {"hedef_marj": 0.2, "komisyon_orani": {"trendyol": "18"}})

@@ -101,6 +101,62 @@ def katalog_listele(kok=None):
     return [{a: (r.get(a) or "") for a in alanlar} for r in satirlar]
 
 
+_BASLIK_TAKMA = {
+    "sku": "sku", "urunkodu": "sku", "stokkodu": "sku",
+    "stok": "stok_adet", "stokadet": "stok_adet", "stokadedi": "stok_adet", "anastok": "stok_adet", "adet": "stok_adet",
+    "minstok": "min_stok", "minimumstok": "min_stok",
+    "maliyet": "birim_maliyet_tl", "birimmaliyet": "birim_maliyet_tl", "birimmaliyettl": "birim_maliyet_tl",
+    "ambalaj": "ambalaj_maliyet_tl", "ambalajmaliyet": "ambalaj_maliyet_tl", "ambalajmaliyettl": "ambalaj_maliyet_tl",
+    "desi": "desi", "agirlik": "agirlik_kg", "agirlikkg": "agirlik_kg", "kdv": "kdv_orani", "kdvorani": "kdv_orani",
+}
+_TR = str.maketrans("ıİğĞüÜşŞöÖçÇ", "iigguussoocc")
+
+
+def _baslik_anahtar(s):
+    return re.sub(r"[^a-z0-9]", "", str(s).translate(_TR).lower())
+
+
+def toplu_coz(metin, kok=None):
+    """Excel'den yapıştırılan tabloyu (sekme ya da ';' ayraçlı, ilk satır başlık) ürün değişikliklerine çevirir. YAZMAZ.
+    Döner: {"degisiklikler": [{"sku":..., alan: değer}], "bilinmeyen_sku": [...], "uyarilar": [...]}. Anahtar sütun SKU'dur."""
+    metin = str(metin or "").replace("\r", "")
+    satirlar = [s for s in metin.split("\n") if s.strip()]
+    if len(satirlar) < 2:
+        raise KurulumHatasi("başlık satırı ve en az bir veri satırı yapıştırın")
+    if len(satirlar) > 2001:
+        raise KurulumHatasi("en çok 2000 satır")
+    ayrac = "\t" if "\t" in satirlar[0] else ";"
+    if ayrac not in satirlar[0]:
+        raise KurulumHatasi("sütunlar sekme (Excel'den yapıştırma) ya da ';' ile ayrılmalı")
+    basliklar = [_BASLIK_TAKMA.get(_baslik_anahtar(b)) for b in satirlar[0].split(ayrac)]
+    if "sku" not in basliklar:
+        raise KurulumHatasi("ilk satırda 'SKU' başlığı olmalı")
+    alanlar = [b for b in basliklar if b and b != "sku"]
+    if not alanlar:
+        raise KurulumHatasi("tanınan değer sütunu yok (stok, maliyet, ambalaj, desi, min stok, kdv, ağırlık)")
+    _, kayitlar = katalog_oku(kok)
+    var = {r["sku"] for r in kayitlar}
+    degisiklikler, bilinmeyen, uyarilar = {}, [], []
+    for no, satir in enumerate(satirlar[1:], start=2):
+        hucre = satir.split(ayrac)
+        d = dict(zip(basliklar, hucre))
+        sku = (d.get("sku") or "").strip()
+        if sku not in var:
+            bilinmeyen.append(sku[:40] or f"(satır {no})")
+            continue
+        for alan, ham in zip(basliklar, hucre):
+            if not alan or alan == "sku" or not ham.strip():
+                continue                      # boş hücre mevcut değeri silmez
+            try:
+                kural = DUZENLENEBILIR[alan]
+                v = sayi(ham, f"{sku} / {alan}", kural[1], kural[2])
+            except KurulumHatasi as e:
+                uyarilar.append(str(e))
+                continue
+            degisiklikler.setdefault(sku, {"sku": sku})[alan] = _bicim(v)
+    return {"degisiklikler": list(degisiklikler.values()), "bilinmeyen_sku": bilinmeyen[:50], "uyarilar": uyarilar[:50]}
+
+
 def katalog_guncelle(degisiklikler, kok=None):
     """degisiklikler: [{"sku": "...", "birim_maliyet_tl": "60,5", ...}]. Yalnız DUZENLENEBILIR sütunlar; bilinmeyen SKU/sütun hata. Döner: {"guncellenen_satir", "guncellenen_hucre"}."""
     if not isinstance(degisiklikler, list) or not degisiklikler:
