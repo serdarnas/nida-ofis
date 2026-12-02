@@ -350,3 +350,12 @@ Ofis menüsündeki **Yayın** sekmesi (`/kuyruk.html`) sosyal medya taslakların
 - Ajanlar, cevaplarının sonuna `<gonderiler>[{platform, metin, gorsel_notu, hashtag, planlanan}]</gonderiler>` bloğu yazar (kosucu istemine eklendi); blok kuyruğa `taslak` düşer. Elle de eklenebilir.
 - Akış: taslak → düzenle → **onayla** → "Hazır metni kopyala" (metin + hashtag) → platformda kendiniz paylaşın → "Yayınlandı" (isteğe bağlı https bağlantı). Onaylı metin değiştirilirse yeniden onay ister.
 - Uyarılar: platform karakter sınırı, Instagram'da 30 hashtag ve görsel notu eksikliği. Dosya: `durum/yayin_kuyrugu.json` (git'e girmez). API: `/api/kuyruk`, `/api/kuyruk/{ekle|guncelle|durum}`.
+
+## Yazma yetkisi: Facebook'ta yayınla (Faz 16)
+Sistemin **tek yazan yeri** `yazma.py`'dir ve bilerek dardır. Varsayılan **kapalı**; açmak için Bağlantılar → Facebook/Instagram kartına ayrı bir **"Yayın yetkili anahtar"** (`pages_manage_posts`) girilir. Okuma anahtarı yazmaya kullanılmaz.
+- **Kapsam:** yalnız Facebook Sayfası, yalnız metin (görsel yok), hemen yayın; yalnız **onaylı** gönderi. Instagram/LinkedIn ve pazaryerine yazma yok.
+- **İki adımlı onay:** "Facebook'ta yayınla" önce önizleme ve metne bağlı, 10 dk geçerli tek kullanımlık jeton üretir; siz onay penceresinde metni görüp onaylarsanız yayınlanır. Önizlemeden sonra metin değişirse jeton geçersiz olur.
+- **Sınırlar:** günde en çok 5 yayın; sunucu ağa açıksa yazma kapalı; ajanlar, zamanlayıcı ve koşucu bu modülü içe aktaramaz (testle korunur).
+- **Çift paylaşım koruması:** ağ kesilmesi/5xx gibi belirsiz sonuçta otomatik yeniden deneme yok; gönderi "belirsiz" işaretlenir, Facebook sayfanızı kontrol edip elle "Yayınlandı" ya da "Reddet" dersiniz.
+- **Günlük:** `durum/yazma_gunlugu.jsonl` (gönderi id, sayfa, metin özeti, sonuç; anahtar ve metin yok).
+- Uç `POST /v21.0/{sayfa}/feed` Meta sözleşmesinden yazıldı, gerçek hesapla denenmedi: ilk denemeyi tek bir önemsiz taslakla yapın.

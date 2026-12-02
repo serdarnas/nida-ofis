@@ -54,7 +54,8 @@ KANALLAR = {
              "alanlar": [_a("OZON_CLIENT_ID", "Client ID", False), _a("OZON_API_KEY", "API Key")]},
     "meta": {"ad": "Facebook / Instagram (Meta)", "yardim": "Meta geliştirici hesabında uygulama oluşturup Facebook Sayfası için Sayfa Erişim Anahtarı alın (izinler: pages_read_engagement; Instagram için instagram_basic). Yazma izni İSTEMEYİN: sistem yalnız okur. Sayfa ID'si sayfanın Hakkında bölümündedir; Instagram işletme hesabı ID'si isteğe bağlıdır.",
              "alanlar": [_a("META_SAYFA_ID", "Facebook Sayfa ID", False, "rakam"), _a("META_SAYFA_ANAHTARI", "Sayfa Erişim Anahtarı"),
-                         _a("META_INSTAGRAM_ID", "Instagram işletme hesabı ID (isteğe bağlı)", False, "rakam", zorunlu=False)]},
+                         _a("META_INSTAGRAM_ID", "Instagram işletme hesabı ID (isteğe bağlı)", False, "rakam", zorunlu=False),
+                         _a("META_YAZMA_ANAHTARI", "Yayın yetkili anahtar (isteğe bağlı: pages_manage_posts; girilirse Yayın sekmesinde 'Facebook'ta yayınla' açılır)", zorunlu=False)]},
 }
 IZINLI_ANAHTARLAR = {a["anahtar"] for k in KANALLAR.values() for a in k["alanlar"]}
 

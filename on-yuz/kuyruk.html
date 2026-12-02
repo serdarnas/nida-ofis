@@ -93,6 +93,19 @@ function kart(g) {
     const bag = el('input'); bag.placeholder = 'Paylaşım bağlantısı (https://… isteğe bağlı)'; bag.style.maxWidth = '320px';
     const yay = el('button', null, 'Yayınlandı olarak işaretle'); yay.onclick = () => eylem('/api/kuyruk/durum', { id: g.id, durum: 'yayinlandi', baglanti: bag.value.trim() || null }, 'Yayınlandı olarak işaretlendi');
     ey.append(kop, bag, yay); k.append(ey);
+    if (g.yayin_denemesi === 'belirsiz') k.append(el('div', 'uyari', '⚠ Önceki yayın denemesi belirsiz bitti: Facebook sayfanızı kontrol edin; yayınlandıysa "Yayınlandı", değilse "Reddet" deyin. Otomatik yeniden yayın kapalı.'));
+    else if (g.platform === 'facebook' && veri.yazma && veri.yazma.acik) {
+      const fb = el('button', 'sil', 'Facebook\'ta yayınla (hemen, herkese açık)');
+      fb.onclick = async () => {
+        fb.disabled = true;
+        try {
+          const o = await api('/api/kuyruk/yayinla', { id: g.id });
+          if (!confirm(o.uyari + '\n\n— — —\n' + o.metin + '\n— — —\n\nBugün ' + veri.yazma.bugun_yayin + '/' + veri.yazma.gunluk_sinir + ' yayın yapıldı. Yayınlansın mı?')) { fb.disabled = false; return; }
+          veri = await api('/api/kuyruk/yayinla', { id: g.id, jeton: o.jeton }); hataGoster(''); bildir('Facebook\'ta yayınlandı'); ciz();
+        } catch (e) { hataGoster(e.message); fb.disabled = false; await api('/api/kuyruk').then(d => { veri = d; }).catch(() => {}); }
+      };
+      ey.append(fb);
+    } else if (g.platform === 'facebook' && veri.yazma && !veri.yazma.anahtar_var) k.append(el('div', 'yardim', 'Otomatik yayın kapalı: isterseniz Bağlantılar → Facebook/Instagram kartına "Yayın yetkili anahtar" girin. Yoksa kopyalayıp elle paylaşın.'));
   }
   if (g.durum === 'yayinlandi' && g.yayin_baglantisi) { const l = el('a', null, 'Paylaşımı aç'); l.href = g.yayin_baglantisi; l.target = '_blank'; l.rel = 'noopener noreferrer'; k.append(l); }
   if (g.durum === 'taslak' || g.durum === 'onaylandi') {

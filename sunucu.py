@@ -25,6 +25,7 @@ import evren_istemci  # noqa: E402
 import zamanlayici  # noqa: E402
 import oneriler  # noqa: E402
 import kuyruk  # noqa: E402
+import yazma  # noqa: E402
 import teklif  # noqa: E402
 import panel  # noqa: E402
 import kurulum  # noqa: E402
@@ -544,7 +545,7 @@ class Isleyici(SimpleHTTPRequestHandler):
         if yol.path == "/api/teklif/dosya":
             return self._teklif_dosya(parse_qs(yol.query))
         if yol.path == "/api/kuyruk":
-            return self._json(200, kuyruk.yanit())
+            return self._json(200, {**kuyruk.yanit(), "yazma": yazma.durum(loopback=_loopback_mi())})
         if yol.path == "/api/oneriler":
             return self._json(200, oneriler_yaniti())
         if yol.path == "/api/oneri/cikti":
@@ -614,6 +615,18 @@ class Isleyici(SimpleHTTPRequestHandler):
                     return self._json(200, baglantilar.test(str(veri.get("kanal") or "")))
                 except baglantilar.BaglantiHatasi as e:
                     raise IstekHatasi(422, str(e))
+            if yol == "/api/kuyruk/yayinla":
+                gid = str(veri.get("id") or "")
+                if not kuyruk.ID_DESENI.match(gid):
+                    raise IstekHatasi(400, "geçersiz gönderi id")
+                try:
+                    if veri.get("jeton"):
+                        return self._json(200, {**yazma.yayinla(gid, veri["jeton"], loopback=_loopback_mi()), **kuyruk.yanit(), "yazma": yazma.durum(loopback=_loopback_mi())})
+                    return self._json(200, yazma.onizle(gid, loopback=_loopback_mi()))
+                except KeyError:
+                    raise IstekHatasi(404, "gönderi bulunamadı")
+                except yazma.YazmaHatasi as e:
+                    raise IstekHatasi(409, str(e))
             if yol in ("/api/kuyruk/ekle", "/api/kuyruk/guncelle", "/api/kuyruk/durum"):
                 try:
                     if yol.endswith("/ekle"):
