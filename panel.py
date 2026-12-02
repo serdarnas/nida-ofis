@@ -89,7 +89,7 @@ def kurulum(kok, ortam, simdi):
         api[kanal] = all(str(ortam.get(a, "")).strip() for a in anahtarlar)
     ayarlar.append({"id": "api", "ad": "Pazaryeri API anahtarları (.env)", "tamam": any(api.values()),
                     "ayrinti": ", ".join(f"{a}: {'dolu' if v else 'boş'}" for a, v in api.items()),
-                    "adim": "En az bir kanalın anahtarını .env'e yazın (şablon: .env.example) ve `python baglayicilar/<kanal>.py --sema` çalıştırın."})
+                    "adim": "Bağlantılar sayfasında en az bir kanalın anahtarını girin ve \"Bağlantıyı test et\" ile doğrulayın.", "baglanti": "/baglantilar.html"})
     z = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
     var = os.path.isfile(os.path.join(kok, "zamanlama.json"))
     ayarlar.append({"id": "zamanlayici", "ad": "Zamanlayıcı", "tamam": bool(z.get("etkin")) and var,

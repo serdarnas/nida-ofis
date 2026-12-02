@@ -237,6 +237,7 @@ td.sayi,th.sayi{text-align:right}
     <button data-sekme="kurulum" title="Maliyet, stok, marj ve B2B politikası">Kurulum</button>
     <button data-sekme="kararlar" title="Ajan önerilerini onayla, uygulandı işaretle, sonuçları gör">Kararlar</button>
     <button data-sekme="teklif" title="B2B / HORECA fiyat teklifi">Teklif</button>
+    <button data-sekme="baglantilar" title="Pazaryeri API anahtarları ve bağlantı testi">Bağlantılar</button>
   </nav>
   <div class="bosluk"></div>
   <div class="hap"><span class="nokta" id="aktifNokta"></span><b id="aktif">0</b> ajan çalışıyor</div>
@@ -1743,7 +1744,8 @@ function panelYenile() {
 let aktifSekme = 'ofis';
 const sayfa = $('sayfa');
 const GOMULU_SAYFALAR = { durum: { ad: 'Durum paneli', yol: '/panel.html' }, kurulum: { ad: 'Kurulum', yol: '/kurulum.html' },
-  kararlar: { ad: 'Karar defteri', yol: '/kararlar.html' }, teklif: { ad: 'B2B teklif', yol: '/teklif.html' } };
+  kararlar: { ad: 'Karar defteri', yol: '/kararlar.html' }, teklif: { ad: 'B2B teklif', yol: '/teklif.html' },
+  baglantilar: { ad: 'Bağlantılar', yol: '/baglantilar.html' } };
 async function sekmeAc(ad) {
   aktifSekme = ad;
   document.querySelectorAll('#sekmeler button').forEach(b => b.classList.toggle('secili', b.dataset.sekme === ad));

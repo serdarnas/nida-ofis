@@ -27,6 +27,7 @@ import oneriler  # noqa: E402
 import teklif  # noqa: E402
 import panel  # noqa: E402
 import kurulum  # noqa: E402
+import baglantilar  # noqa: E402
 import yedek  # noqa: E402
 from baglayicilar import temel as baglayici_temel  # noqa: E402
 
@@ -528,6 +529,8 @@ class Isleyici(SimpleHTTPRequestHandler):
                 return self._json(200, oku[yol.path.rsplit("/", 1)[-1]]())
             except kurulum.KurulumHatasi as e:
                 return self._json(409, {"hata": str(e)})
+        if yol.path == "/api/baglantilar":
+            return self._json(200, baglantilar.durum())
         if yol.path == "/api/panel":
             return self._json(200, panel.durum())
         if yol.path == "/api/teklif/katalog":
@@ -598,6 +601,16 @@ class Isleyici(SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(ses_bayt)
                 return
+            if yol == "/api/baglantilar":
+                try:   # değerler asla yanıta/loga yazılmaz; yanıt yalnız dolu/boş durumudur
+                    return self._json(200, baglantilar.yaz(veri.get("degerler") or {}, veri.get("sil") or [], loopback=_loopback_mi()))
+                except baglantilar.BaglantiHatasi as e:
+                    raise IstekHatasi(422, str(e))
+            if yol == "/api/baglantilar/test":
+                try:
+                    return self._json(200, baglantilar.test(str(veri.get("kanal") or "")))
+                except baglantilar.BaglantiHatasi as e:
+                    raise IstekHatasi(422, str(e))
             if yol in ("/api/kurulum/katalog", "/api/kurulum/analiz", "/api/kurulum/teklif"):
                 try:
                     if yol.endswith("/katalog"):

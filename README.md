@@ -327,3 +327,9 @@ and goes back to sleep. Nothing runs while idle: **0 tokens**.
   treated as data, sending mail / publishing / spending money always stays with the user.
 
 UI text is Turkish. License: PolyForm Noncommercial 1.0.0 — free for personal and other noncommercial use, modify as you like; selling or commercial use is not permitted.
+
+## Bağlantılar: API anahtarlarını formdan girme (Faz 11)
+Ofis menüsündeki **Bağlantılar** sekmesi (`/baglantilar.html`) pazaryeri anahtarlarını `.env` dosyasına yazar; elle dosya düzenlemek gerekmez.
+- **Yaz-yalnız:** girilen değer bir daha ekrana/API'ye dönmez; alan yalnız "dolu" der. Boş bırakılan alan değişmez. Başka satırlar ve yorumlar korunur.
+- **Güvenlik:** yalnız izinli anahtar adları; satır sonu/kontrol karakteri/tırnakla başlayan değer reddedilir; sunucu ağa açıksa (`OFIS_HOST` loopback değil) yazma kapalıdır. `.env` yedeğe ve git'e girmez.
+- **Bağlantıyı test et:** kanal başına tek bir salt-okuma isteği atar; sonucu "tamam / kimlik hatası / uç bulunamadı / ağ hatası / anahtar eksik" diye açıkça söyler. Hata mesajlarından anahtarlar maskelenir. Canlı mağazaya yazmaz.
