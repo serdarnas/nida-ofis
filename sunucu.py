@@ -89,6 +89,44 @@ def _parola_dogru_mu(yetki):
     return secrets.compare_digest(verilen.encode("utf-8"), PAROLA.encode("utf-8"))
 
 
+class GirisKorumasi:
+    """Parola denemelerini sınırlar (kaba kuvvet): bir istemci PENCERE sn içinde MAKS yanlış parola gönderirse BLOK sn boyunca 429 alır.
+    Başlıksız ilk istek (tarayıcının parola sorması) yanlış sayılmaz. Bellek içidir; sunucu yeniden başlayınca sıfırlanır."""
+    MAKS, PENCERE, BLOK = 8, 600, 900
+
+    def __init__(self):
+        self._kilit = threading.Lock()
+        self._hatalar = {}      # ip -> [zaman damgaları]
+        self._engel = {}        # ip -> bitiş zamanı
+
+    def engel_kalan(self, ip, simdi=None):
+        simdi = time.time() if simdi is None else simdi
+        with self._kilit:
+            bitis = self._engel.get(ip)
+            if bitis and bitis > simdi:
+                return int(bitis - simdi) + 1
+            self._engel.pop(ip, None)
+            return 0
+
+    def hata(self, ip, simdi=None):
+        simdi = time.time() if simdi is None else simdi
+        with self._kilit:
+            l = [t for t in self._hatalar.get(ip, []) if simdi - t < self.PENCERE] + [simdi]
+            if len(l) >= self.MAKS:
+                self._engel[ip] = simdi + self.BLOK
+                l = []
+            self._hatalar[ip] = l
+            if len(self._hatalar) > 5000:      # bellek şişmesine karşı eski kayıtları at
+                self._hatalar = {k: v for k, v in self._hatalar.items() if v and simdi - v[-1] < self.PENCERE}
+
+    def basari(self, ip):
+        with self._kilit:
+            self._hatalar.pop(ip, None)
+
+
+GIRIS_KORUMASI = GirisKorumasi()
+
+
 def _host_izinli(host):
     if not host:
         return False
@@ -815,8 +853,28 @@ class Isleyici(SimpleHTTPRequestHandler):
         https = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower() == "https"
         return bool(PAROLA) and https
 
+    def _istemci_ip(self):
+        """Ters vekil (Traefik) arkasında gerçek istemci: X-Forwarded-For'un SON değeri (vekil ekler; ilk değerler istemci tarafından sahtelenebilir)."""
+        xff = (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
+        return xff or self.client_address[0]
+
     def _guvenlik(self):
+        if PAROLA:
+            ip = self._istemci_ip()
+            kalan = GIRIS_KORUMASI.engel_kalan(ip)
+            if kalan:
+                govde = json.dumps({"hata": f"çok fazla hatalı parola denemesi; {kalan} sn sonra tekrar deneyin"}, ensure_ascii=False).encode("utf-8")
+                self.send_response(429)
+                self.send_header("Retry-After", str(kalan))
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(govde)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(govde)
+                return False
         if PAROLA and not _parola_dogru_mu(self.headers.get("Authorization")):
+            if self.headers.get("Authorization"):
+                GIRIS_KORUMASI.hata(ip)
             govde = json.dumps({"hata": "kimlik doğrulama gerekli"}, ensure_ascii=False).encode("utf-8")
             self.send_response(401)
             self.send_header("WWW-Authenticate", 'Basic realm="Ajan Ofisi", charset="UTF-8"')
@@ -826,6 +884,8 @@ class Isleyici(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(govde)
             return False
+        if PAROLA:
+            GIRIS_KORUMASI.basari(ip)
         host = self.headers.get("Host", "")
         if not _host_izinli(host):
             self._json(403, {"hata": "host reddedildi"})

@@ -399,3 +399,6 @@ EVREN yolundaki ajanlar dosya okuyamadığı için `kosucu.evren_ile_kos` artık
 
 ## Yedek kalıcı veri kökünde (Faz 27)
 `yedek.py` ve panelin yedek/zamanlayıcı kontrolleri artık `OFIS_DATA_DIR` (Docker: `/app/data`) kökünü kullanır. Öncesinde canlıda günlük yedek repo klasörüne bakıyor, boş kalıyor ve yedekler volume dışında olduğu için yeniden dağıtımda siliniyordu. Not: `ajanlar.json` ve `kopru.json` kök dizinde kalır, volume içinde değildir.
+
+## Parola kaba kuvvet koruması (Faz 28)
+`OFIS_PAROLA` açıkken bir istemci 10 dakikada 8 yanlış parola gönderirse 15 dakika `429` alır (engel süresince doğru parola da bekler). Başlıksız ilk istek (tarayıcının parola sorması) yanlış sayılmaz; doğru parola sayacı sıfırlar. İstemci, vekilin eklediği `X-Forwarded-For` son değeriyle ayrılır. Bellek içidir; sunucu yeniden başlayınca sıfırlanır. Not: `ajanlar.json`/`kopru.json` arayüzden değiştirilmez (repodan okunur), volume dışında kalmaları sorun değildir.
