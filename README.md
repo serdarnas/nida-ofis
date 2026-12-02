@@ -337,3 +337,10 @@ Ofis menüsündeki **Bağlantılar** sekmesi (`/baglantilar.html`) pazaryeri ana
 
 ## Bugün yapılacaklar (Faz 13)
 Durum panelinin en üstünde, tüm bölümlerden türetilen **önem sıralı en çok 7 iş** listelenir (zarar eden ürün, yüksek bulgu, kırık bağlantı, karar bekleyen öneri, düşük stok, eski veri, eksik kurulum). Yalnız panelin sayaçlarından hesaplanır (`panel.bugun`, `GET /api/panel` → `bugun`); ağ, model ya da yeni dosya okuması yoktur.
+
+## Sosyal medya okuma: Facebook / Instagram (Faz 14)
+`baglayicilar/meta.py` Meta Graph API'den **yalnız okur**: takipçi, son 90 günün gönderileri, etkileşim (tepki + yorum + paylaşım), tür ve haftanın günü ortalamaları, en iyi/en zayıf gönderiler, uzun süredir paylaşım yapılmadığı uyarısı. Çıktı `veri/meta/` (git'e girmez).
+- Anahtarlar **Bağlantılar** sekmesinden girilir (`META_SAYFA_ID`, `META_SAYFA_ANAHTARI`, isteğe bağlı `META_INSTAGRAM_ID`); anahtar adrese değil `Authorization` başlığına yazılır.
+- Yazma izni (`pages_manage_posts` vb.) istenmez; yorum metinleri ve kişi adları çekilmez.
+- Uçlar Meta sözleşmesinden yazıldı, gerçek hesapla denenmedi: ilk deneme `python baglayicilar/meta.py --sema`.
+- Henüz zamanlayıcıya bağlı değil (elle ya da Bağlantılar'daki "İlk veriyi çek" ile çalışır).

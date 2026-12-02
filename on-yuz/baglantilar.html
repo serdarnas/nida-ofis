@@ -86,7 +86,8 @@ function kart(k) {
     cek.disabled = true; sonuc.replaceChildren(el('div', 'yardim', 'veri çekiliyor… (birkaç dakika sürebilir)'));
     try {
       const r = await api('/api/baglantilar/cek', { kanal: k.kanal }); sonuclar[k.kanal] = r; sonucCiz(r);
-      if (r.ozet) { const o = r.ozet; sonuc.firstChild.textContent += '
+      if (r.ozet && r.ozet.sosyal) { Object.entries(r.ozet.sosyal).forEach(([p, o]) => { sonuc.firstChild.textContent += '\n' + p + ': ' + (o.takipci ?? '—') + ' takipçi · ' + (o.gonderi_sayisi ?? 0) + ' gönderi · ort. etkileşim ' + (o.ortalama_etkilesim ?? '—') + (o.sessiz ? ' · uzun süredir paylaşım yok' : ''); }); }
+      else if (r.ozet) { const o = r.ozet; sonuc.firstChild.textContent += '
 Sipariş paketi: ' + (o.siparis_paketi ?? '—') + ' · geçerli: ' + (o.gecerli_paket ?? '—') + ' · iptal: ' + (o.iptal_paket ?? '—') + ' · iade: ' + (o.iade_paket ?? '—') + ' · geçerli ciro: ' + (o.gecerli_ciro_tl ?? '—') + ' TL · bekleyen soru: ' + (o.bekleyen_soru ?? '—') + ' · düşük stok: ' + o.dusuk_stok; }
       hataGoster('');
     } catch (e) { sonuc.replaceChildren(); hataGoster(k.ad + ': ' + e.message); } finally { cek.disabled = false; }

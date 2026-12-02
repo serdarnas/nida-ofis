@@ -224,6 +224,16 @@ class CekTesti(Temel):
             if a["zorunlu"]:
                 self.ortam[a["anahtar"]] = "123" if a["bicim"] == "rakam" else SIR1
 
+    def test_meta_ozeti_yalniz_sayilar(self):
+        self.ortam.update({"META_SAYFA_ID": "1", "META_SAYFA_ANAHTARI": SIR1})
+        os.makedirs(os.path.join(self.kok, "meta"))
+        with open(os.path.join(self.kok, "meta", "ozet.json"), "w", encoding="utf-8") as f:
+            json.dump({"facebook": {"takipci": 10, "gonderi_sayisi": 3, "ortalama_etkilesim": 4.5, "son_gonderi_yas_gun": 2, "sessiz": False,
+                                    "en_iyi": [{"metin": "GIZLI METIN"}]}}, f)
+        r = b.cek("meta", self.ortam, calistir=lambda k, t, o: (0, ""), veri_kok=self.kok)
+        self.assertEqual((r["durum"], r["ozet"]["sosyal"]["facebook"]["takipci"]), ("tamam", 10))
+        self.assertNotIn("GIZLI METIN", json.dumps(r))
+
     def test_anahtar_eksik_calistirmaz(self):
         cagri = []
         r = b.cek("trendyol", self.ortam, calistir=lambda *a: cagri.append(1), veri_kok=self.kok)

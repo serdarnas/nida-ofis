@@ -20,7 +20,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
-from baglayicilar import amazon, hepsiburada, n11, ozon, pazarama, trendyol  # noqa: E402
+from baglayicilar import amazon, hepsiburada, meta, n11, ozon, pazarama, trendyol  # noqa: E402
 from baglayicilar.temel import BaglayiciHatasi  # noqa: E402
 
 KOK = ortak.KOK
@@ -52,6 +52,9 @@ KANALLAR = {
                            _a("AMAZON_TR_SELLER_ID", "Satıcı ID", False), _a("AMAZON_SP_MARKETPLACE_ID", "Pazar yeri ID (boşsa Türkiye)", False, zorunlu=False)]},
     "ozon": {"ad": "Ozon", "yardim": "Ozon satıcı kabini → Ayarlar → API anahtarları: Client ID ve (salt okunur) API Key. Ozon Global hesabının bu API'yi kullandığı doğrulanmadı.",
              "alanlar": [_a("OZON_CLIENT_ID", "Client ID", False), _a("OZON_API_KEY", "API Key")]},
+    "meta": {"ad": "Facebook / Instagram (Meta)", "yardim": "Meta geliştirici hesabında uygulama oluşturup Facebook Sayfası için Sayfa Erişim Anahtarı alın (izinler: pages_read_engagement; Instagram için instagram_basic). Yazma izni İSTEMEYİN: sistem yalnız okur. Sayfa ID'si sayfanın Hakkında bölümündedir; Instagram işletme hesabı ID'si isteğe bağlıdır.",
+             "alanlar": [_a("META_SAYFA_ID", "Facebook Sayfa ID", False, "rakam"), _a("META_SAYFA_ANAHTARI", "Sayfa Erişim Anahtarı"),
+                         _a("META_INSTAGRAM_ID", "Instagram işletme hesabı ID (isteğe bağlı)", False, "rakam", zorunlu=False)]},
 }
 IZINLI_ANAHTARLAR = {a["anahtar"] for k in KANALLAR.values() for a in k["alanlar"]}
 
@@ -203,7 +206,11 @@ def _sonda_ozon(e, h, u):
         ozon.URL_URUN_LISTE, {"filter": {"visibility": "ALL"}, "last_id": "", "limit": 1}, "urun_liste")
 
 
-SONDALAR = {"trendyol": _sonda_trendyol, "hepsiburada": _sonda_hepsiburada, "n11": _sonda_n11, "pazarama": _sonda_pazarama, "amazon": _sonda_amazon, "ozon": _sonda_ozon}
+def _sonda_meta(e, h, u):
+    return meta.Istemci(e["META_SAYFA_ID"], e["META_SAYFA_ANAHTARI"], http_al=h, uyku=u).graf(e["META_SAYFA_ID"], {"fields": "name"}, "facebook_profil")
+
+
+SONDALAR = {"meta": _sonda_meta, "trendyol": _sonda_trendyol, "hepsiburada": _sonda_hepsiburada, "n11": _sonda_n11, "pazarama": _sonda_pazarama, "amazon": _sonda_amazon, "ozon": _sonda_ozon}
 
 
 def _arindir(mesaj, ortam):
@@ -273,6 +280,9 @@ def cek(kanal, ortam=None, calistir=_calistir, veri_kok=None):
             oz = json.load(f)
     except (OSError, ValueError):
         return {"kanal": kanal, "durum": "hata", "mesaj": "Çekim bitti ama özet dosyası okunamadı."}
+    if kanal == "meta":
+        sosyal = {p: {k: oz[p].get(k) for k in ("takipci", "gonderi_sayisi", "ortalama_etkilesim", "son_gonderi_yas_gun", "sessiz")} for p in ("facebook", "instagram") if isinstance(oz.get(p), dict)}
+        return {"kanal": kanal, "durum": "tamam", "mesaj": "Veri çekildi (yalnız okuma).", "ozet": {"sosyal": sosyal}}
     sayilar = {k: oz[k] for k in OZET_ALANLARI if k in oz}
     sayilar["urun_sorunlu"] = len(oz.get("onaysiz_urun") or [])
     sayilar["dusuk_stok"] = len(oz.get("dusuk_stok") or [])
