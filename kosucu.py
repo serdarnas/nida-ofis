@@ -18,6 +18,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
 import oneriler  # noqa: E402
+import kuyruk  # noqa: E402
 import token_sayac  # noqa: E402
 import evren_istemci  # noqa: E402
 
@@ -50,6 +51,9 @@ Bu koşuda kullanıcının tercihine dair KALICI yeni bir şey öğrendiysen (re
 Kullanıcının uygulayabileceği somut öneri(ler) verdiysen (en fazla 5) en sona, hafıza bloğundan ayrı olarak
 <oneriler>[{{"baslik": "kısa öneri", "tur": "fiyat|stok|listeleme|kampanya|icerik|reklam|diger", "kanal": "trendyol|hepsiburada|n11|pazarama|pttavm|akilliesnaf|amazon|ozon|temu ya da boş", "sku": ["katalog SKU'ları"], "beklenen_etki": "ölçülebilir tek cümle"}}]</oneriler>
 yaz (geçerli JSON). Uygulayacak olan kullanıcıdır; sen uygulamazsın. Öneri yoksa bu bloğu yazma.
+Paylaşıma hazır sosyal medya gönderi taslağı yazdıysan (en fazla 10) bunları ayrıca en sona
+<gonderiler>[{{"platform": "facebook|instagram|linkedin", "metin": "gönderi metni", "gorsel_notu": "hangi görsel/video", "hashtag": ["etiket"], "planlanan": "YYYY-AA-GG ya da boş"}}]</gonderiler>
+bloğuyla ver (geçerli JSON). Paylaşımı sen yapmazsın; kullanıcı kuyrukta onaylayıp kendisi paylaşır. Taslak yoksa bu bloğu yazma.
 """
 
 
@@ -293,6 +297,10 @@ def bitir(ajan, baglam, sonuc, hata, baslangic, log_yolu, cikti_dizini):
     cikti_yolu = os.path.join(cikti_dizini, f"{baglam['kosu_id']}.md")
     oneri_idleri = []
     if basarili:
+        try:  # gönderi taslakları yayın kuyruğuna; hata koşuyu düşürmesin
+            temiz, _ = kuyruk.cikti_kaydi(ajan["id"], baglam["kosu_id"], temiz)
+        except Exception as e:
+            print(f"(yayın kuyruğu yazılamadı: {type(e).__name__})", flush=True)
         try:  # öneri bloğunu çıktıdan ayır ve karar defterine yaz; hata koşuyu asla düşürmesin
             temiz, oneri_idleri = oneriler.cikti_kaydi(ajan["id"], baglam["kosu_id"], temiz,
                                                        os.path.relpath(cikti_yolu, ortak.KOK).replace("\\", "/"))

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yayın kuyruğu · Ajan Ofisi</title>
+<script>if (self !== top) document.documentElement.classList.add('gomulu');</script>
+<style>.gomulu header{display:none}.gomulu main{padding-top:14px}</style>
+<style>
+  :root { --yesil:#4a5d23; --yesil-a:#eef2e4; --gri:#5b5f55; --cizgi:#d9dccf; --zemin:#f7f7f2; --kirmizi:#a33a2b; --turuncu:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:#23261f; background:var(--zemin); }
+  header { background:var(--yesil); color:#fff; padding:14px 20px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:19px; flex:1; } header a { color:#fff; border:1px solid rgba(255,255,255,.55); border-radius:6px; padding:6px 12px; text-decoration:none; }
+  main { max-width:1000px; margin:0 auto; padding:18px 16px 70px; }
+  .not-kutusu { background:var(--yesil-a); border:1px solid var(--cizgi); border-radius:8px; padding:10px 14px; color:var(--gri); font-size:13.5px; margin-bottom:14px; }
+  .kutu { background:#fff; border:1px solid var(--cizgi); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  .ust { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px; font-size:13px; color:var(--gri); }
+  .rozet { font-size:12px; font-weight:650; border-radius:10px; padding:1px 9px; background:#eee; }
+  .rozet.taslak { background:#f3ecd9; color:var(--turuncu); } .rozet.onaylandi { background:#e3f1d7; color:#2f6b1b; } .rozet.yayinlandi { background:#dbe8f5; color:#1f4f7c; }
+  .uyari { color:var(--kirmizi); font-size:13px; }
+  textarea, input, select { font:inherit; width:100%; border:1px solid var(--cizgi); border-radius:6px; padding:7px 9px; background:#fff; }
+  textarea { min-height:110px; resize:vertical; }
+  .satir { display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; margin-top:8px; }
+  label { display:block; font-size:12.5px; color:var(--gri); margin-bottom:2px; }
+  .eylem { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button { border:1px solid var(--cizgi); background:#fff; border-radius:6px; padding:6px 13px; font:inherit; cursor:pointer; }
+  button.ana { background:var(--yesil); color:#fff; border-color:var(--yesil); } button.sil { color:var(--kirmizi); border-color:#e1b8b1; } button:disabled { opacity:.55; }
+  pre.hazir { white-space:pre-wrap; background:var(--yesil-a); border-radius:8px; padding:10px 12px; margin:8px 0 0; font:inherit; }
+  .sekmeler { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; } .sekmeler button.acik { background:var(--yesil); color:#fff; border-color:var(--yesil); }
+  .hata-kutu { background:#fbe9e5; border:1px solid #e1b8b1; color:var(--kirmizi); border-radius:8px; padding:8px 12px; margin-bottom:12px; }
+  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#23261f; color:#fff; padding:9px 16px; border-radius:8px; display:none; z-index:5; }
+  details { margin-bottom:14px; } summary { cursor:pointer; font-weight:600; }
+</style>
+</head>
+<body>
+<header><h1>Yayın kuyruğu</h1><a href="/panel.html">Durum paneli</a><a href="/">← Ofis</a></header>
+<main>
+  <div class="not-kutusu"><b>Sistem hiçbir şey paylaşmaz.</b> Ajanların yazdığı gönderi taslakları buraya düşer. Metni düzenleyip <b>onaylarsınız</b>, "Hazır metni kopyala" ile panoya alıp
+    platformda <b>kendiniz paylaşırsınız</b>, sonra "Yayınlandı" dersiniz (paylaşım bağlantısını yazarsanız sonra etkileşimle eşleştirmek kolaylaşır). Metni değiştirirseniz yeniden onay gerekir.</div>
+  <div id="hata"></div>
+  <details><summary>+ Elle taslak ekle</summary>
+    <div class="kutu"><div class="satir" style="grid-template-columns:1fr 1fr"><div><label>Platform</label><select id="y-platform"><option>facebook</option><option>instagram</option><option>linkedin</option></select></div>
+      <div><label>Planlanan tarih (isteğe bağlı, GGGG-AA-GG)</label><input id="y-tarih" placeholder="2026-12-10"></div></div>
+      <label style="margin-top:8px">Metin</label><textarea id="y-metin"></textarea>
+      <div class="satir" style="grid-template-columns:1fr 1fr"><div><label>Görsel notu</label><input id="y-gorsel"></div><div><label>Hashtag'ler (boşlukla)</label><input id="y-etiket"></div></div>
+      <div class="eylem"><button class="ana" id="y-ekle">Taslak olarak ekle</button></div></div></details>
+  <div class="sekmeler" id="sekmeler"></div>
+  <div id="liste"><span class="uyari">yükleniyor…</span></div>
+</main>
+<div id="toast"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (t, c, m) => { const e = document.createElement(t); if (c) e.className = c; if (m != null) e.textContent = m; return e; };
+function bildir(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(bildir.z); bildir.z = setTimeout(() => t.style.display = 'none', 3000); }
+async function api(yol, govde) {
+  const r = await fetch(yol, govde ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) } : { cache: 'no-store' });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || ('HTTP ' + r.status)); return j;
+}
+const hataGoster = m => $('hata').replaceChildren(...(m ? [el('div', 'hata-kutu', m)] : []));
+const AD = { taslak: 'Taslak', onaylandi: 'Onaylı', yayinlandi: 'Yayınlandı', reddedildi: 'Reddedilen', iptal: 'İptal' };
+let veri = { gonderiler: [], sayim: {} }, filtre = 'taslak';
+async function kopyala(m) {
+  try { await navigator.clipboard.writeText(m); return true; } catch (e) { /* iframe/izin: yedek yol */ }
+  const t = document.createElement('textarea'); t.value = m; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.append(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } t.remove(); return ok;
+}
+async function eylem(yol, govde, mesaj) {
+  try { veri = await api(yol, govde); hataGoster(''); if (mesaj) bildir(mesaj); ciz(); return true; } catch (e) { hataGoster(e.message); return false; }
+}
+function kart(g) {
+  const k = el('div', 'kutu'); const u = el('div', 'ust');
+  u.append(el('span', 'rozet ' + g.durum, AD[g.durum]), el('b', null, g.platform), el('span', null, g.ajan + ' · ' + g.olusturma.slice(0, 10) + (g.planlanan ? ' · planlanan ' + g.planlanan : '')));
+  k.append(u);
+  const duzenle = g.durum === 'taslak' || g.durum === 'onaylandi';
+  if (duzenle) {
+    const m = el('textarea'); m.value = g.metin; k.append(m);
+    const s = el('div', 'satir'); const a = el('div'), b = el('div'), c = el('div');
+    const gorsel = el('input'); gorsel.value = g.gorsel_notu || ''; const et = el('input'); et.value = (g.hashtag || []).join(' '); const t = el('input'); t.value = g.planlanan || ''; t.placeholder = 'GGGG-AA-GG';
+    a.append(el('label', null, 'Görsel notu'), gorsel); b.append(el('label', null, 'Hashtag\'ler'), et); c.append(el('label', null, 'Planlanan'), t); s.append(a, b, c); k.append(s);
+    const ey = el('div', 'eylem');
+    const kaydet = el('button', null, 'Değişikliği kaydet');
+    kaydet.onclick = () => eylem('/api/kuyruk/guncelle', { id: g.id, alanlar: { metin: m.value, gorsel_notu: gorsel.value, hashtag: et.value, planlanan: t.value } }, 'Kaydedildi' + (g.durum === 'onaylandi' ? ' (yeniden onay gerekir)' : ''));
+    ey.append(kaydet);
+    if (g.durum === 'taslak') { const o = el('button', 'ana', 'Onayla'); o.onclick = () => eylem('/api/kuyruk/durum', { id: g.id, durum: 'onaylandi' }, 'Onaylandı'); ey.append(o); }
+    k.append(ey);
+  } else { const p = el('pre', 'hazir', g.metin); k.append(p); }
+  g.uyarilar.forEach(x => k.append(el('div', 'uyari', '⚠ ' + x)));
+  if (g.durum === 'onaylandi') {
+    k.append(el('pre', 'hazir', g.hazir_metin));
+    const ey = el('div', 'eylem'); const kop = el('button', 'ana', 'Hazır metni kopyala'); kop.onclick = async () => bildir(await kopyala(g.hazir_metin) ? 'Kopyalandı: şimdi platformda yapıştırıp paylaşın' : 'Kopyalanamadı: metni elle seçin');
+    const bag = el('input'); bag.placeholder = 'Paylaşım bağlantısı (https://… isteğe bağlı)'; bag.style.maxWidth = '320px';
+    const yay = el('button', null, 'Yayınlandı olarak işaretle'); yay.onclick = () => eylem('/api/kuyruk/durum', { id: g.id, durum: 'yayinlandi', baglanti: bag.value.trim() || null }, 'Yayınlandı olarak işaretlendi');
+    ey.append(kop, bag, yay); k.append(ey);
+  }
+  if (g.durum === 'yayinlandi' && g.yayin_baglantisi) { const l = el('a', null, 'Paylaşımı aç'); l.href = g.yayin_baglantisi; l.target = '_blank'; l.rel = 'noopener noreferrer'; k.append(l); }
+  if (g.durum === 'taslak' || g.durum === 'onaylandi') {
+    const ey = k.lastChild && k.lastChild.className === 'eylem' ? k.lastChild : (() => { const e = el('div', 'eylem'); k.append(e); return e; })();
+    const r = el('button', 'sil', 'Reddet'); r.onclick = () => eylem('/api/kuyruk/durum', { id: g.id, durum: 'reddedildi' }, 'Reddedildi'); ey.append(r);
+    if (g.durum === 'onaylandi') { const gb = el('button', null, 'Onayı geri al'); gb.onclick = () => eylem('/api/kuyruk/durum', { id: g.id, durum: 'taslak' }, 'Taslağa döndü'); ey.append(gb); }
+  }
+  if (g.durum === 'reddedildi') { const ey = el('div', 'eylem'); const a = el('button', null, 'Taslağa geri al'); a.onclick = () => eylem('/api/kuyruk/durum', { id: g.id, durum: 'taslak' }, 'Taslağa döndü'); ey.append(a); k.append(ey); }
+  return k;
+}
+function ciz() {
+  $('sekmeler').replaceChildren(...Object.keys(AD).map(d => { const b = el('button', filtre === d ? 'acik' : null, AD[d] + ' (' + (veri.sayim[d] || 0) + ')'); b.onclick = () => { filtre = d; ciz(); }; return b; }));
+  const l = veri.gonderiler.filter(g => g.durum === filtre);
+  $('liste').replaceChildren(...(l.length ? l.map(kart) : [el('div', 'yardim', 'Bu durumda gönderi yok. Sosyal medya ajanına "bu hafta için 3 gönderi taslağı yaz" diyebilir ya da elle ekleyebilirsiniz.')]));
+}
+$('y-ekle').onclick = () => eylem('/api/kuyruk/ekle', { platform: $('y-platform').value, metin: $('y-metin').value, gorsel_notu: $('y-gorsel').value, hashtag: $('y-etiket').value, planlanan: $('y-tarih').value }, 'Taslak eklendi')
+  .then(ok => { if (ok) $('y-metin').value = ''; });
+api('/api/kuyruk').then(d => { veri = d; ciz(); }).catch(e => { $('liste').replaceChildren(); hataGoster(e.message); });
+</script>
+</body>
+</html>

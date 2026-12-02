@@ -344,3 +344,9 @@ Durum panelinin en üstünde, tüm bölümlerden türetilen **önem sıralı en 
 - Yazma izni (`pages_manage_posts` vb.) istenmez; yorum metinleri ve kişi adları çekilmez.
 - Uçlar Meta sözleşmesinden yazıldı, gerçek hesapla denenmedi: ilk deneme `python baglayicilar/meta.py --sema`.
 - Henüz zamanlayıcıya bağlı değil (elle ya da Bağlantılar'daki "İlk veriyi çek" ile çalışır).
+
+## Yayın kuyruğu (Faz 15)
+Ofis menüsündeki **Yayın** sekmesi (`/kuyruk.html`) sosyal medya taslaklarının onay hattıdır; **sistem hiçbir şey paylaşmaz**.
+- Ajanlar, cevaplarının sonuna `<gonderiler>[{platform, metin, gorsel_notu, hashtag, planlanan}]</gonderiler>` bloğu yazar (kosucu istemine eklendi); blok kuyruğa `taslak` düşer. Elle de eklenebilir.
+- Akış: taslak → düzenle → **onayla** → "Hazır metni kopyala" (metin + hashtag) → platformda kendiniz paylaşın → "Yayınlandı" (isteğe bağlı https bağlantı). Onaylı metin değiştirilirse yeniden onay ister.
+- Uyarılar: platform karakter sınırı, Instagram'da 30 hashtag ve görsel notu eksikliği. Dosya: `durum/yayin_kuyrugu.json` (git'e girmez). API: `/api/kuyruk`, `/api/kuyruk/{ekle|guncelle|durum}`.
