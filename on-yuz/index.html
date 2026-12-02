@@ -672,7 +672,14 @@ const TOKEN = new Map();   // ajanId -> {toplam, girdi, cikti, onbellek_yazma, o
 const TOKEN_ALAN = ['input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'];
 const SAYFA_ACILIS = Date.now();
 const $ = id => document.getElementById(id);
-function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function el(tag, cls, txt) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (Array.isArray(txt)) txt.filter(x => x != null && x !== false).forEach(x => e.append(x instanceof Node ? x : document.createTextNode(String(x))));
+  else if (txt instanceof Node) e.append(txt);
+  else if (txt != null) e.textContent = txt;
+  return e;
+}
 
 /* ---------- odalar: ajanlar.json'dan türer (bilinen id = hazır tema, bilinmeyen id = tohumlu palet) ---------- */
 const ODA_W = 10.4, ODA_D = 8.4, MASA_ARA = 2.4, YAN_PAY = 2.8, SIRA_ARA = 3.1, KORIDOR = 1.6;

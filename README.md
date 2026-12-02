@@ -384,3 +384,6 @@ Durum panelindeki **Güncelleme dosyaları (öneri)** bölümü (`GET /api/paket
 - **Stok:** kanalı ana stoktan fazla gösterenler ve ana stok varken kanalda tükenenler; `en_fazla_stok` = ana stok (üst sınır; kanallar arası bölüşüm sizin kararınız). Ana stoğu boş ürün için satır çıkmaz.
 - **Fiyat:** hedef marjın altındaki ürünler; `hedef_fiyat` komisyon, kargo, maliyet, KDV ve hedef marjdan kodla hesaplanır; eksik veri varsa satır çıkmaz.
 - UTF-8 BOM + `;` ayırıcı (Türkçe Excel); ürün adlarındaki `=`/`+`/`-`/`@` ile başlayan hücreler formül enjeksiyonuna karşı kaçırılır.
+
+## Arayüz düzeltmesi (Faz 22)
+Takvim kartlarındaki `[object HTMLElement]` yazısı giderildi: `el()` yardımcısı artık dizi ve DOM düğümü kabul eder (aynı hata Raporlar/Dosyalar rozetlerinde de vardı).
