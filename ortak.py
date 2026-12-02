@@ -16,9 +16,9 @@ except ImportError:
 KOK = os.path.dirname(os.path.abspath(__file__))
 
 
-def dotenv_yukle():
-    """Standart kütüphane ile .env dosyasını os.environ'a yükler (mevcut değişkenleri ezmez)."""
-    env_yolu = os.path.join(KOK, ".env")
+def dotenv_yukle(env_yolu=None):
+    """Standart kütüphane ile .env dosyasını os.environ'a yükler (mevcut değişkenleri ezmez: ortam/Coolify değişkeni önceliklidir)."""
+    env_yolu = env_yolu or os.path.join(KOK, ".env")
     if not os.path.isfile(env_yolu):
         return
     try:
@@ -46,6 +46,8 @@ if DATA_KOK:
     DATA_KOK = os.path.abspath(DATA_KOK)
 else:
     DATA_KOK = KOK
+if DATA_KOK != KOK:
+    dotenv_yukle(os.path.join(DATA_KOK, ".env"))   # Bağlantılar sayfasından girilen anahtarlar kalıcı diskte durur
 
 # Yapılandırma: ajanlar.example.json'ı ajanlar.json olarak kopyala (ajanlar.json .gitignore'dadır).
 AJANLAR_DOSYASI = os.environ.get("OFIS_AJANLAR", os.path.join(KOK, "ajanlar.json"))

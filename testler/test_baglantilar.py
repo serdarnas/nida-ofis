@@ -282,7 +282,7 @@ class ApiTesti(Temel):
             def log_message(self, *a):
                 pass
 
-        for p in (mock.patch.object(b, "KOK", self.kok), mock.patch.dict(os.environ)):
+        for p in (mock.patch.object(b, "KOK", self.kok), mock.patch.object(b, "ENV_KOK", self.kok), mock.patch.dict(os.environ)):
             p.start()
             self.addCleanup(p.stop)
         for k in list(os.environ):
@@ -295,9 +295,9 @@ class ApiTesti(Temel):
         self.addCleanup(self.s.shutdown)
         self.taban = f"http://127.0.0.1:{self.s.server_address[1]}"
 
-    def istek(self, yol, govde=None):
+    def istek(self, yol, govde=None, basliklar=None):
         veri = json.dumps(govde).encode() if govde is not None else None
-        r = urllib.request.Request(self.taban + yol, data=veri, headers={"Content-Type": "application/json"} if veri else {})
+        r = urllib.request.Request(self.taban + yol, data=veri, headers={**({"Content-Type": "application/json"} if veri else {}), **(basliklar or {})})
         try:
             with urllib.request.urlopen(r) as y:
                 ham = y.read().decode("utf-8")
@@ -344,6 +344,31 @@ class ApiTesti(Temel):
         self.assertIn("ağa açık", j["hata"])
         self.assertNotIn(SIR1, ham)
         self.assertFalse(os.path.exists(self.env))
+
+    def test_ag_acik_ama_parola_ve_https_varsa_yazilir(self):
+        import base64
+        parola = "uzun-parola-1234567"
+        yetki = {"Authorization": "Basic " + base64.b64encode(f"x:{parola}".encode()).decode()}
+        govde = {"degerler": {"N11_API_KEY": SIR1}}
+        with mock.patch.object(self.sunucu_mod, "HOST", "0.0.0.0"), mock.patch.object(self.sunucu_mod, "PAROLA", parola):
+            kod, j, ham = self.istek("/api/baglantilar", govde, {**yetki, "X-Forwarded-Proto": "http"})
+            self.assertEqual(kod, 422)                                              # parola var ama https yok
+            self.assertFalse(os.path.exists(self.env))
+            kod, j, ham = self.istek("/api/baglantilar", govde, {**yetki, "X-Forwarded-Proto": "https"})
+            self.assertEqual(kod, 200)
+            self.assertNotIn(SIR1, ham)
+            self.assertEqual(self.istek("/api/baglantilar", govde)[0], 401)          # parolasız hiç geçmez
+        self.assertIn(f"N11_API_KEY={SIR1}", self.env_oku())
+
+    def test_ortak_data_kok_env_yuklenir(self):
+        import ortak
+        with tempfile.TemporaryDirectory() as t:
+            with open(os.path.join(t, ".env"), "w", encoding="utf-8") as f:
+                f.write("TEST_KALICI_ANAHTAR=abc" + chr(10) + "TEST_VAR_OLAN=yeni" + chr(10))
+            with mock.patch.dict(os.environ, {"TEST_VAR_OLAN": "ortam-oncelikli"}):
+                ortak.dotenv_yukle(os.path.join(t, ".env"))
+                self.assertEqual((os.environ["TEST_KALICI_ANAHTAR"], os.environ["TEST_VAR_OLAN"]), ("abc", "ortam-oncelikli"))
+                os.environ.pop("TEST_KALICI_ANAHTAR")
 
     def test_sayfa(self):
         kod, _, ham = self.istek("/baglantilar.html")

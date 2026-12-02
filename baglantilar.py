@@ -23,7 +23,8 @@ import ortak  # noqa: E402
 from baglayicilar import amazon, hepsiburada, meta, meta_reklam, n11, ozon, pazarama, trendyol  # noqa: E402
 from baglayicilar.temel import BaglayiciHatasi  # noqa: E402
 
-KOK = ortak.KOK
+KOK = ortak.KOK                 # kod kökü (bağlayıcı betikleri)
+ENV_KOK = ortak.DATA_KOK        # .env'in yazıldığı kök (Docker'da kalıcı disk)
 MAKS_DEGER = 2000
 MAKS_ANAHTAR_ISTEK = 12
 _SAYI = re.compile(r"^\d{1,20}$")
@@ -107,10 +108,11 @@ def _dogrula(anahtar, deger):
 
 def yaz(degerler, sil=(), kok=None, ortam=None, loopback=True):
     """Beyaz listedeki anahtarları .env'e yazar. Boş değer = DEĞİŞTİRME (alanlar yaz-yalnızdır); silmek için `sil`. Döner: durum (değersiz)."""
-    kok = kok or KOK
+    kok = kok or ENV_KOK
     ortam = ortam if ortam is not None else os.environ
     if not loopback:
-        raise BaglantiHatasi("Sunucu ağa açık: anahtarlar formdan yazılamaz. Ortam değişkeni olarak tanımlayın (Coolify/Docker).")
+        raise BaglantiHatasi("Sunucu ağa açık ve bağlantı güvenli değil: anahtar yazmak için OFIS_PAROLA tanımlı olmalı ve adrese https ile (Coolify/ters vekil) bağlanılmalı. "
+                             "Alternatif: anahtarları ortam değişkeni olarak tanımlayın.")
     if not isinstance(degerler, dict) or not isinstance(sil, (list, tuple)):
         raise BaglantiHatasi("degerler nesne, sil liste olmalı")
     if len(degerler) + len(sil) > MAKS_ANAHTAR_ISTEK:

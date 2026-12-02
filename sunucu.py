@@ -807,6 +807,13 @@ class Isleyici(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write(f"{self.log_date_time_string()} {fmt % args}\n")
 
+    def _guvenli_kanal(self):
+        """Gizli anahtar yazma/yayın gibi işlemler için: yerel (loopback) sunucu YA DA parola korumalı + https (ters vekil başlığı) bağlantı."""
+        if _loopback_mi():
+            return True
+        https = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower() == "https"
+        return bool(PAROLA) and https
+
     def _guvenlik(self):
         if PAROLA and not _parola_dogru_mu(self.headers.get("Authorization")):
             govde = json.dumps({"hata": "kimlik doğrulama gerekli"}, ensure_ascii=False).encode("utf-8")
@@ -946,7 +953,7 @@ class Isleyici(SimpleHTTPRequestHandler):
         if yol.path == "/api/teklif/dosya":
             return self._teklif_dosya(parse_qs(yol.query))
         if yol.path == "/api/kuyruk":
-            return self._json(200, {**kuyruk.yanit(), "yazma": yazma.durum(loopback=_loopback_mi())})
+            return self._json(200, {**kuyruk.yanit(), "yazma": yazma.durum(loopback=self._guvenli_kanal())})
         if yol.path == "/api/oneriler":
             return self._json(200, oneriler_yaniti())
         if yol.path == "/api/oneri/cikti":
@@ -1234,7 +1241,7 @@ class Isleyici(SimpleHTTPRequestHandler):
                 return
             if yol == "/api/baglantilar":
                 try:   # değerler asla yanıta/loga yazılmaz; yanıt yalnız dolu/boş durumudur
-                    return self._json(200, baglantilar.yaz(veri.get("degerler") or {}, veri.get("sil") or [], loopback=_loopback_mi()))
+                    return self._json(200, baglantilar.yaz(veri.get("degerler") or {}, veri.get("sil") or [], loopback=self._guvenli_kanal()))
                 except baglantilar.BaglantiHatasi as e:
                     raise IstekHatasi(422, str(e))
             if yol == "/api/baglantilar/test":
@@ -1248,8 +1255,8 @@ class Isleyici(SimpleHTTPRequestHandler):
                     raise IstekHatasi(400, "geçersiz gönderi id")
                 try:
                     if veri.get("jeton"):
-                        return self._json(200, {**yazma.yayinla(gid, veri["jeton"], loopback=_loopback_mi()), **kuyruk.yanit(), "yazma": yazma.durum(loopback=_loopback_mi())})
-                    return self._json(200, yazma.onizle(gid, loopback=_loopback_mi()))
+                        return self._json(200, {**yazma.yayinla(gid, veri["jeton"], loopback=self._guvenli_kanal()), **kuyruk.yanit(), "yazma": yazma.durum(loopback=self._guvenli_kanal())})
+                    return self._json(200, yazma.onizle(gid, loopback=self._guvenli_kanal()))
                 except KeyError:
                     raise IstekHatasi(404, "gönderi bulunamadı")
                 except yazma.YazmaHatasi as e:

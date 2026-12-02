@@ -369,3 +369,9 @@ Sistemin **tek yazan yeri** `yazma.py`'dir ve bilerek dardır. Varsayılan **kap
 ## Geri bildirim döngüsü ve Meta zamanlayıcıda (Faz 18)
 - **Gönderi performansı:** "Yayınlandı" işaretlenen gönderiler, yayından 3 gün sonra Meta çekimindeki gönderilerle (metin başı + tarih) eşleşir ve hesabın ortalama etkileşimiyle kıyaslanır (iyi ≥1,25×, zayıf ≤0,75×; hesapta 5'ten az gönderi varsa "belirsiz"). Sonuç Yayın sekmesindeki gönderiye yazılır ve gönderiyi yazan **ajanın hafızasına** bir satır eklenir ("Yayın sonucu: … → iyi/zayıf"); sonraki taslaklarda bu dikkate alınır. Belirti verir, nedensellik iddia etmez.
 - **Zamanlayıcı:** Meta (Facebook/Instagram) ve Meta Reklam çekimleri, anahtarları doluysa zamanlayıcı çekim saatlerinde otomatik çalışır; `zamanlama.json` → `cekim.kapali_kanallar` ile kapatılır. Performans ölçümü karar defteri işleriyle birlikte yapılır. Satış kuralları bu kanalları görmez.
+
+## Canlıda (Coolify/Docker) anahtar girişi (Faz 19)
+Önceki fazlardaki "sunucu ağa açıksa anahtar yazma ve Facebook yayını kapalı" kuralı gevşetildi, ama koşullu: işlem artık **loopback sunucuda** ya da **`OFIS_PAROLA` tanımlı + adrese `https` ile (ters vekil `X-Forwarded-Proto: https`) bağlanılan** sunucuda çalışır. Parolasız ya da http üzerinden hâlâ reddedilir.
+- Canlıda Bağlantılar sayfasından girilen anahtarlar **kalıcı diske** (`OFIS_DATA_DIR/.env`, Docker'da `/app/data/.env`) yazılır ve sunucu açılırken yüklenir; yeniden dağıtımda kaybolmaz. `.env` yedeğe ve git'e girmez.
+- **Öncelik:** Coolify'da aynı adla bir ortam değişkeni tanımlıysa o geçerlidir (ortam değişkeni `.env`'i ezer). Formdan değiştirdiğiniz bir anahtar Coolify'da da tanımlıysa, yeniden başlatınca Coolify'daki değere döner: ya tek yerde tutun ya da Coolify'dakini silin.
+- Parola, https ve HTTP Basic kimlik doğrulaması canlıda tek koruma katmanıdır; `OFIS_PAROLA` güçlü olmalı (en az 12 karakter).
