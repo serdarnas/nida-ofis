@@ -46,6 +46,11 @@ class Temel(unittest.TestCase):
 
 
 class YolTesti(unittest.TestCase):
+    def test_varsayilan_kok_kalici_veri_koku(self):
+        # Docker'da veri /app/data altındadır; yedek repo klasörüne bakarsa boş kalır ve yedekler redeploy'da silinir
+        import ortak
+        self.assertEqual(y.KOK, ortak.DATA_KOK)
+
     def test_izinli_yol(self):
         for ok in ("veri/urunler.local.csv", "veri/analiz.json", "zamanlama.json", "veri/ithal/pttavm/siparisler.xlsx", "hafiza/x.md", "durum/oneriler.json", "cikti/teklifler/T-1.html"):
             self.assertTrue(y.izinli_yol(ok), ok)

@@ -396,3 +396,6 @@ Kurulum → Ürünler, `veri/urunler.local.csv` yoksa **Ürün listesini siteden
 
 ## Girilen maliyet/stok ajanlara ulaşır (Faz 26)
 EVREN yolundaki ajanlar dosya okuyamadığı için `kosucu.evren_ile_kos` artık Kurulum'da girilen ürün verisini (`kurulum.ajan_veri_ozeti`: SKU, site fiyatı, maliyet, ambalaj, stok, min stok, desi, KDV) sistem istemine ekler. Girilmemiş alan `YOK` yazılır ve ajan tahmin etmeyip "Eksik veri" listeler; hiç stok/maliyet girilmediyse bölüm eklenmez. Özet ~14 bin karakterle sınırlıdır.
+
+## Yedek kalıcı veri kökünde (Faz 27)
+`yedek.py` ve panelin yedek/zamanlayıcı kontrolleri artık `OFIS_DATA_DIR` (Docker: `/app/data`) kökünü kullanır. Öncesinde canlıda günlük yedek repo klasörüne bakıyor, boş kalıyor ve yedekler volume dışında olduğu için yeniden dağıtımda siliniyordu. Not: `ajanlar.json` ve `kopru.json` kök dizinde kalır, volume içinde değildir.

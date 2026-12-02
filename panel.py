@@ -32,6 +32,11 @@ def _alt(kok, ad):
     return os.path.join(kok, ad)
 
 
+def _veri_kok(kok):
+    """Kök dizin dosyaları (zamanlama.json, yedekler/) varsayılan kökte kalıcı veri kökünü izler; test/özel kökte kok."""
+    return ortak.DATA_KOK if os.path.abspath(kok) == os.path.abspath(ortak.KOK) else kok
+
+
 def _json(yol):
     try:
         with open(yol, encoding="utf-8") as f:
@@ -98,12 +103,12 @@ def kurulum(kok, ortam, simdi):
     ayarlar.append({"id": "api", "ad": "Pazaryeri API anahtarları (.env)", "tamam": any(api.values()),
                     "ayrinti": ", ".join(f"{a}: {'dolu' if v else 'boş'}" for a, v in api.items()),
                     "adim": "Bağlantılar sayfasında en az bir kanalın anahtarını girin ve \"Bağlantıyı test et\" ile doğrulayın.", "baglanti": "/baglantilar.html"})
-    z = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
-    var = os.path.isfile(os.path.join(kok, "zamanlama.json"))
+    z = zamanlayici.ayar_yukle(os.path.join(_veri_kok(kok), "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
+    var = os.path.isfile(os.path.join(_veri_kok(kok), "zamanlama.json"))
     ayarlar.append({"id": "zamanlayici", "ad": "Zamanlayıcı", "tamam": bool(z.get("etkin")) and var,
                     "ayrinti": ("etkin" if z.get("etkin") else "kapalı") + (", model görevleri açık" if z["model_gorevleri"]["etkin"] else ", yalnız öneri modu"),
                     "adim": "zamanlama.example.json'ı zamanlama.json olarak kopyalayıp \"etkin\": true yapın (önce yalnız öneri modunda birkaç gün bırakın)."})
-    y = yedek.son_yedek(kok, simdi=simdi)
+    y = yedek.son_yedek(_veri_kok(kok), simdi=simdi)
     ayarlar.append({"id": "yedek", "ad": "Yedek (gerçek veri git'te değil)", "tamam": bool(y["var"] and y["yas_saat"] is not None and y["yas_saat"] <= 24 * 7),
                     "ayrinti": (f"son yedek {y['yas_saat']:.0f} saat önce ({y['adet']} yedek)" if y["var"] else "hiç yedek yok"),
                     "adim": "`python yedek.py` çalıştırın (maliyet, politika, karar defteri ve hafıza zip'e alınır; .env dahil değildir). Zamanlayıcı açıksa günlük otomatik yapılır."})
@@ -192,7 +197,7 @@ def site_bolumu(kok, simdi):
 
 @_korumali
 def zamanlayici_bolumu(kok, simdi):
-    ayar = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
+    ayar = zamanlayici.ayar_yukle(os.path.join(_veri_kok(kok), "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
     d = _json(os.path.join(_alt(kok, "durum"), "zamanlayici.json")) or {}
     gunluk = os.path.join(_alt(kok, "cikti"), "gunluk")
     son = sorted(os.listdir(gunluk))[-1] if os.path.isdir(gunluk) and os.listdir(gunluk) else None
@@ -259,7 +264,7 @@ def ortam_bolumu(ortam, ag_acik=None, https=None, simdi=None, veri_kok=None, kod
 
 @_korumali
 def bulgular_bolumu(kok, simdi):
-    ayar = zamanlayici.ayar_yukle(os.path.join(kok, "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
+    ayar = zamanlayici.ayar_yukle(os.path.join(_veri_kok(kok), "zamanlama.json"), os.path.join(kok, "zamanlama.example.json"))
     b = zamanlayici.kurallari_degerlendir(ayar, simdi, _alt(kok, "veri"))
     b.sort(key=lambda x: (ONEM.get(x["onem"], 9), x["anahtar"]))
     return {"toplam": len(b), "ilk": [{"onem": x["onem"], "baslik": x["baslik"], "ajan": x["ajan"], "ayrinti": x["ayrinti"][:200]} for x in b[:12]]}

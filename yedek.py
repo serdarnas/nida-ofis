@@ -27,7 +27,7 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
 
-KOK = ortak.KOK
+KOK = ortak.DATA_KOK        # kalıcı veri kökü (Docker: /app/data); yerelde repo köküyle aynıdır
 YEDEK_DIZINI = "yedekler"
 DESEN = re.compile(r"^ofis-yedek-\d{8}-\d{6}\.zip$")
 DAHIL_DOSYA = ("veri/urunler.local.csv", "veri/analiz.json", "veri/teklif.json", "veri/merchant.json", "zamanlama.json", "ajanlar.json", "kopru.json")
