@@ -170,6 +170,14 @@ def evren_ile_kos(ajan, gorev, baglam, log_yolu, cikti_dizini, sayac):
         time.sleep(0.2)
 
     fiyat_bolumu = ""
+    try:
+        import kurulum
+        girilen_metni = kurulum.ajan_veri_ozeti()
+    except Exception:       # veri özeti yardımcıdır; hatası koşuyu düşürmemeli
+        girilen_metni = ""
+    if girilen_metni:
+        ortak.olay_yaz({**baglam, "tur": "ilerledi", "arac": "Read", "detay": "file_path=veri/urunler.local.csv"})
+        fiyat_bolumu += f"\n\n## Ürün Maliyet ve Stok Verisi (Kurulum)\n{girilen_metni}"
     if katalog_metni:
         fiyat_bolumu += f"\n\n## Canlı Ürün Kataloğu ve Perakende Fiyatları (SoftTR XML)\n{katalog_metni}"
     if dahili_fiyat_metni:

@@ -101,6 +101,33 @@ def katalog_listele(kok=None):
     return [{a: (r.get(a) or "") for a in alanlar} for r in satirlar]
 
 
+def ajan_veri_ozeti(kok=None, maks=14000):
+    """Ajan istemine eklenen, Kurulum'da girilen ürün verisinin düz metin özeti (EVREN yolu dosyaları kendisi okuyamaz).
+    Dosya yoksa ya da hiçbir stok/maliyet girilmediyse '' döner. Boş alan 'YOK' yazılır: ajan tahmin etmez, eksik veri olarak raporlar."""
+    try:
+        satirlar = katalog_listele(kok)
+    except (KurulumHatasi, OSError):
+        return ""
+    if not any((s.get("stok_adet") or s.get("birim_maliyet_tl")) for s in satirlar):
+        return ""
+    v = lambda x: (x or "").strip() or "YOK"
+    eksik_maliyet = sum(1 for s in satirlar if not (s.get("birim_maliyet_tl") or "").strip())
+    eksik_stok = sum(1 for s in satirlar if not (s.get("stok_adet") or "").strip())
+    baslik = (f"Kaynak: Kurulum ekranında girilen değerler (en güncel, tek doğru kaynak). 'YOK' = girilmemiş: TAHMİN ETME, o rakama bağlı hesabı yapma, "
+              f"çıktının başında 'Eksik veri' olarak listele. Toplam {len(satirlar)} ürün; maliyeti girilmemiş {eksik_maliyet}, stoğu girilmemiş {eksik_stok}.\n"
+              "sku | ürün | site fiyatı TL | birim maliyet TL (KDV hariç) | ambalaj maliyet TL | stok adet | min stok | desi | KDV %")
+    satir_metni = [" | ".join([s["sku"], (s.get("urun_adi") or "")[:60], v(s.get("site_fiyat_tl")), v(s.get("birim_maliyet_tl")), v(s.get("ambalaj_maliyet_tl")),
+                               v(s.get("stok_adet")), v(s.get("min_stok")), v(s.get("desi")), v(s.get("kdv_orani"))]) for s in satirlar]
+    govde, uzunluk = [], len(baslik)
+    for sm in satir_metni:
+        if uzunluk + len(sm) + 1 > maks:
+            govde.append(f"… (+{len(satir_metni) - len(govde)} ürün sığmadı)")
+            break
+        govde.append(sm)
+        uzunluk += len(sm) + 1
+    return baslik + "\n" + "\n".join(govde)
+
+
 def katalog_olustur(kok=None, istemci=None):
     """Siteden (herkese açık ürün XML'i) veri/urunler.local.csv'yi oluşturur/birleştirir: yeni SKU eklenir, mevcut satırda yalnız BOŞ
     hücreler dolar; maliyet, ambalaj, stok ve elle girilen değerler değişmez. Yazmadan önce eski dosya yedeklenir. Anahtar gerekmez."""

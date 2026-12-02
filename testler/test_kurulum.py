@@ -163,6 +163,27 @@ class TopluCozTesti(Temel):
         self.assertEqual(self.csv_oku()[0]["stok_adet"], "12")
 
 
+class AjanVeriOzetiTesti(Temel):
+    def test_hicbir_sey_girilmediyse_bos(self):
+        k.katalog_guncelle([{"sku": "B2", "birim_maliyet_tl": "", "stok_adet": ""}], self.kok)
+        self.assertEqual(k.ajan_veri_ozeti(self.kok), "")                   # stok ve maliyet hiç girilmemiş: ajana boş tablo gönderilmez
+
+    def test_ozet_bos_alani_yok_yazar_ve_sayar(self):
+        o = k.ajan_veri_ozeti(self.kok)                       # B2'nin maliyeti 250, stoğu 30 girilmiş
+        self.assertIn("maliyeti girilmemiş 2", o)
+        self.assertIn("B2 | Zeytinyağı 5 L | 1561.70 | 250 | 20 | 30 | 3 | 5 | 1", o)
+        self.assertIn("A1 | Sele Zeytin 1 kg | 200.00 | YOK | YOK | YOK | YOK | 1 | 1", o)
+        self.assertNotIn("barkod", o)
+
+    def test_dosya_yoksa_bos_ve_sinir(self):
+        os.remove(self.csv_yolu)
+        self.assertEqual(k.ajan_veri_ozeti(self.kok), "")
+
+    def test_uzunluk_siniri(self):
+        o = k.ajan_veri_ozeti(self.kok, maks=330)
+        self.assertIn("sığmadı", o)
+
+
 class KatalogOlusturTesti(Temel):
     XML = ('<Urunler><Urun><StokKodu>NEW1</StokKodu><UrunAdi>Yeni Zeytin</UrunAdi><SatisFiyati>100</SatisFiyati></Urun></Urunler>').encode()
 

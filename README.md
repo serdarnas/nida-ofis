@@ -393,3 +393,6 @@ Kurulum → Ürünler sekmesindeki **Excel'den toplu yapıştır** kutusu: "Şab
 
 ## Katalog iskeleti panelden (Faz 24)
 Kurulum → Ürünler, `veri/urunler.local.csv` yoksa **Ürün listesini siteden oluştur** düğmesini gösterir (`POST /api/kurulum/katalog/olustur`): nidazeytin.com'un herkese açık ürün XML'inden SKU, ad, fiyat, KDV, desi alınır; yeni SKU eklenir, mevcut satırda yalnız boş hücreler dolar, maliyet/ambalaj/stok ve elle girilen değerlere dokunulmaz (önce yedeklenir). Anahtar gerekmez; canlıda terminal komutu çalıştırmak gerekmez.
+
+## Girilen maliyet/stok ajanlara ulaşır (Faz 26)
+EVREN yolundaki ajanlar dosya okuyamadığı için `kosucu.evren_ile_kos` artık Kurulum'da girilen ürün verisini (`kurulum.ajan_veri_ozeti`: SKU, site fiyatı, maliyet, ambalaj, stok, min stok, desi, KDV) sistem istemine ekler. Girilmemiş alan `YOK` yazılır ve ajan tahmin etmeyip "Eksik veri" listeler; hiç stok/maliyet girilmediyse bölüm eklenmez. Özet ~14 bin karakterle sınırlıdır.
