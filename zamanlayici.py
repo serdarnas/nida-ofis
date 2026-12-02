@@ -26,6 +26,7 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ortak  # noqa: E402
+import kuyruk  # noqa: E402
 import oneriler  # noqa: E402
 
 KOK = ortak.KOK
@@ -46,6 +47,10 @@ API_KANALLARI = {   # kanal -> gerekli .env anahtarları (hepsi dolu değilse ç
     "pazarama": ("PAZARAMA_CLIENT_ID", "PAZARAMA_CLIENT_SECRET"),
     "amazon": ("AMAZON_SP_CLIENT_ID", "AMAZON_SP_CLIENT_SECRET", "AMAZON_SP_REFRESH_TOKEN", "AMAZON_TR_SELLER_ID"),
     "ozon": ("OZON_CLIENT_ID", "OZON_API_KEY"),
+}
+SOSYAL_KANALLARI = {   # sosyal/reklam okuma: kanal -> (gerekli .env anahtarları, bağlayıcı dosyası); satış kuralları bunları görmez
+    "meta": (("META_SAYFA_ID", "META_SAYFA_ANAHTARI"), "meta.py"),
+    "meta_reklam": (("META_REKLAM_HESAP_ID", "META_REKLAM_ANAHTARI"), "meta_reklam.py"),
 }
 RAPOR_KANALLARI = ("pttavm", "akilliesnaf", "temu")   # panel raporu: dosya yenilendiyse içe aktarılır
 ONEM_SIRASI = {"yuksek": 0, "orta": 1, "dusuk": 2}
@@ -433,6 +438,9 @@ class Zamanlayici:
         for kanal, anahtarlar in API_KANALLARI.items():
             if kanal not in kapali and all(str(self.ortam.get(a, "")).strip() for a in anahtarlar):
                 komutlar.append((kanal, [py, os.path.join(KOK, "baglayicilar", f"{kanal}.py")]))
+        for kanal, (anahtarlar, dosya) in SOSYAL_KANALLARI.items():
+            if kanal not in kapali and all(str(self.ortam.get(a, "")).strip() for a in anahtarlar):
+                komutlar.append((kanal, [py, os.path.join(KOK, "baglayicilar", dosya)]))
         if "nidazeytin" not in kapali:   # kendi sitenin herkese açık ürün XML'i: anahtar gerekmez
             komutlar.append(("nidazeytin", [py, os.path.join(KOK, "baglayicilar", "site_xml.py")]))
         ithal_kok = os.path.join(self.veri_kok, "ithal")
@@ -514,6 +522,9 @@ class Zamanlayici:
             sonuc["olculen"] = oneriler.olcum_calistir(simdi, self.oneri_dizin, self.veri_kok, hafizaya=self.hafizaya)
             for oid in sonuc["olculen"]:
                 self.olay_yaz({"tur": "zamanlayici", "alt": "olcum", "oneri": oid})
+            sonuc["gonderi_olculen"] = kuyruk.performans_olc(simdi, self.oneri_dizin, self.veri_kok, hafizaya=self.hafizaya)
+            for gid in sonuc["gonderi_olculen"]:
+                self.olay_yaz({"tur": "zamanlayici", "alt": "gonderi_olcum", "gonderi": gid})
             onceki_ay = (simdi.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
             if d.get("aylik_yapilan") != onceki_ay and oneriler.defter_oku(self.oneri_dizin)["siparisler"]:
                 os.makedirs(self.aylik_dizin, exist_ok=True)

@@ -13,7 +13,7 @@ import re
 import secrets
 import sys
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import oneriler  # noqa: E402  (aynı kilit/atomik yazma yardımcıları)
@@ -183,6 +183,66 @@ def uyarilar(g):
     if g["platform"] == "instagram" and not g.get("gorsel_notu"):
         u.append("Instagram gönderisi görsel ister: görsel notu boş")
     return u
+
+
+# ---------- performans geri bildirimi ----------
+
+OLCUM_BEKLEME_GUN = 3          # yayından sonra etkileşimin oturması için
+YAKIN, ZAYIF_ESIK, IYI_ESIK, MIN_TABAN = 150, 0.75, 1.25, 5
+
+
+def _norm(m):
+    return " ".join(str(m or "").lower().split())
+
+
+def _meta_oku(veri_kok, platform):
+    for yol in (os.path.join(veri_kok, "meta", f"{platform}.json"), os.path.join(veri_kok, "meta", "ozet.json")):
+        try:
+            with open(yol, encoding="utf-8") as f:
+                yield json.load(f)
+        except (OSError, ValueError):
+            yield None
+
+
+def performans_olc(simdi=None, dizin=None, veri_kok=None, hafizaya=True):
+    """Yayınlanmış gönderileri Meta çekimindeki gönderilerle (metin başı + tarih) eşler; hesap ortalamasıyla kıyaslar,
+    ajan hafızasına bir satır yazar. Belirti verir, nedensellik iddia etmez. Ölçülen id'leri döner."""
+    simdi = simdi or datetime.now()
+    veri_kok = veri_kok or os.path.join(oneriler.ortak.KOK, "veri")
+    olculen = []
+    with oneriler._kilitli(dizin):
+        veri = oneriler._oku(DOSYA, dizin, {}) or {}
+        for g in veri.get("gonderiler", []):
+            if g["durum"] != "yayinlandi" or g.get("performans") or g["platform"] not in ("facebook", "instagram"):
+                continue
+            try:
+                yayin = datetime.fromisoformat(g["karar_zamani"])
+            except (TypeError, ValueError):
+                continue
+            if (simdi - yayin) < timedelta(days=OLCUM_BEKLEME_GUN):
+                continue
+            hesap, ozet = _meta_oku(veri_kok, g["platform"])
+            if not isinstance(hesap, dict) or not isinstance(ozet, dict):
+                continue
+            anahtar = _norm(g["metin"])[:YAKIN]          # gönderide hashtag eklenmiş olabilir: metin başıyla eşle (çekimde metin 200 karaktere kısalır)
+            post = next((p for p in hesap.get("gonderiler", []) if anahtar and _norm(p.get("metin")).startswith(anahtar)
+                         and str(p.get("tarih", ""))[:10] >= g["olusturma"][:10]), None)
+            if not post:
+                continue
+            taban = (ozet.get(g["platform"]) or {})
+            ort, n = taban.get("ortalama_etkilesim"), taban.get("gonderi_sayisi") or 0
+            oran = round(post["etkilesim"] / ort, 2) if ort else None
+            hukum = "belirsiz" if oran is None or n < MIN_TABAN else ("iyi" if oran >= IYI_ESIK else "zayif" if oran <= ZAYIF_ESIK else "ortalama")
+            g["performans"] = {"zaman": simdi.isoformat(timespec="seconds"), "etkilesim": post["etkilesim"], "tepki": post.get("tepki"), "yorum": post.get("yorum"),
+                               "paylasim": post.get("paylasim"), "hesap_ortalamasi": ort, "oran": oran, "hukum": hukum,
+                               "not": "Belirti, nedensellik değil: saat, görsel ve gündem etkisi kontrol edilmedi."}
+            olculen.append(g["id"])
+            if hafizaya and hukum != "belirsiz" and g["ajan"] != "kullanici":
+                oneriler.hafizaya_yaz(g["ajan"], f"Yayın sonucu [{g['id']}]: {g['platform']} gönderisi «{g['metin'][:60]}» hesap ortalamasının {oran} katı etkileşim aldı → {hukum}. "
+                                                 "(Belirti, nedensellik değil.) Benzer içerik yazarken bunu hesaba kat.", simdi)
+        if olculen:
+            oneriler._yaz(DOSYA, veri, dizin)
+    return olculen
 
 
 def yanit(dizin=None):

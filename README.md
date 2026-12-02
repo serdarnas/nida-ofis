@@ -365,3 +365,7 @@ Sistemin **tek yazan yeri** `yazma.py`'dir ve bilerek dardır. Varsayılan **kap
 - **ROAS dürüstlüğü:** satın alma/gelir Meta'nın kendi takibinden gelir. Satışlarınız pazaryerinde oluyorsa Meta satın alma görmez; bu durumda ROAS **hesaplanmaz** ("izleme yok" notu). Tahmin edilmez.
 - Kampanya oluşturma/bütçe/duraklatma yok (`ads_management` istenmez). Pazaryeri sponsorlu reklamları (Trendyol/Hepsiburada/Amazon) ayrı kaynaktır, bu fazda yok.
 - Uçlar Meta sözleşmesinden yazıldı, gerçek hesapla denenmedi: ilk deneme `python baglayicilar/meta_reklam.py --sema`.
+
+## Geri bildirim döngüsü ve Meta zamanlayıcıda (Faz 18)
+- **Gönderi performansı:** "Yayınlandı" işaretlenen gönderiler, yayından 3 gün sonra Meta çekimindeki gönderilerle (metin başı + tarih) eşleşir ve hesabın ortalama etkileşimiyle kıyaslanır (iyi ≥1,25×, zayıf ≤0,75×; hesapta 5'ten az gönderi varsa "belirsiz"). Sonuç Yayın sekmesindeki gönderiye yazılır ve gönderiyi yazan **ajanın hafızasına** bir satır eklenir ("Yayın sonucu: … → iyi/zayıf"); sonraki taslaklarda bu dikkate alınır. Belirti verir, nedensellik iddia etmez.
+- **Zamanlayıcı:** Meta (Facebook/Instagram) ve Meta Reklam çekimleri, anahtarları doluysa zamanlayıcı çekim saatlerinde otomatik çalışır; `zamanlama.json` → `cekim.kapali_kanallar` ile kapatılır. Performans ölçümü karar defteri işleriyle birlikte yapılır. Satış kuralları bu kanalları görmez.
